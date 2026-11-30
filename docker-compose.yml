@@ -1,0 +1,18 @@
+# Local PostgreSQL for the GA4 / Search Console data. Port 15435 (15432-15434, 5433 are taken by other projects).
+# Password comes from .env (gitignored). Start: docker compose up -d
+services:
+  db:
+    image: postgres:16
+    container_name: ga4-gsc-postgres
+    environment:
+      POSTGRES_DB: retail_dashboard
+      POSTGRES_USER: retail
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+      TZ: Asia/Tokyo
+    ports:
+      - "127.0.0.1:15435:5432"
+    volumes:
+      - ga4_gsc_pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+volumes:
+  ga4_gsc_pgdata:

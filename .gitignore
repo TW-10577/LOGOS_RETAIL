@@ -1,0 +1,19 @@
+# secrets — never commit
+config.toml
+*.json
+!area_rules.json
+application_default_credentials.json
+*.pem
+*.p12
+.env
+keys/
+
+# local output
+.venv/
+out/
+*.log
+__pycache__/
+
+# database backups (company-confidential data)
+backups/
+*.dump

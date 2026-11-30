@@ -1,0 +1,892 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>通販 SEO ダッシュボード</title>
+<style>
+:root{
+  --bg:#f6f6f4; --panel:#ffffff; --ink:#1f2328; --sub:#4b5563; --line:#d1d5db; --soft:#f3f4f6;
+  --nav:#1f2937; --nav-ink:#e5e7eb; --nav-on:#374151;
+  --blue:#1d4ed8; --blue-soft:#dbeafe; --blue-ink:#1e40af; --blue-bg:#eff6ff;
+  --amber-soft:#fef3c7; --amber-ink:#92400e;
+  --red-soft:#ffedd5; --red-ink:#9a3412; --red-line:#fdba74;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans JP","Hiragino Sans","Yu Gothic UI",system-ui,sans-serif;font-size:14px;line-height:1.5}
+a{color:var(--blue)} a:hover{color:#1e3a8a}
+.shell{display:flex;min-height:100vh}
+nav.side{flex:0 0 232px;background:var(--nav);color:var(--nav-ink);padding:20px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
+nav.side .brand{font-weight:700;color:#fff;font-size:15px;padding:0 8px 14px}
+nav.side a{display:block;padding:11px 12px;border-radius:8px;color:var(--nav-ink);text-decoration:none}
+nav.side a small{display:block;color:#9ca3af;font-size:11px}
+nav.side a.on{background:var(--nav-on);color:#fff}
+nav.side .foot{margin-top:auto;font-size:11px;color:#9ca3af;padding:8px;line-height:1.6}
+@media (max-width:860px){
+  .shell{flex-direction:column}
+  nav.side{flex:none;height:auto;position:sticky;top:0;z-index:15;flex-direction:row;flex-wrap:wrap;padding:8px;gap:4px}
+  nav.side .brand,nav.side .foot,nav.side a small{display:none}
+  nav.side a{padding:8px 10px;font-size:13px}
+}
+.mainwrap{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{display:flex;justify-content:flex-end;padding:12px 28px 0}
+.langbtn{font-weight:600;background:#fff}
+main{flex:1;min-width:0;padding:10px 28px 40px;display:flex;flex-direction:column;gap:16px;max-width:1500px}
+@media (max-width:860px){main{padding:10px 16px 32px}.topbar{padding:8px 16px 0}}
+header.top{display:flex;flex-wrap:wrap;gap:10px 16px;justify-content:space-between;align-items:flex-end}
+h1{margin:0;font-size:22px} h2{margin:0;font-size:15px}
+.intro{font-size:13px;color:var(--sub);margin-top:2px}
+.src{font-size:12px;color:var(--sub)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:12px;white-space:nowrap}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.panel-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 12px;margin-bottom:10px}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))} .g3{grid-template-columns:repeat(3,minmax(0,1fr))} .g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:1000px){.g3,.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.g2,.g3,.g4{grid-template-columns:minmax(0,1fr)}}
+.summary{background:var(--blue-bg);border:1px solid #bfdbfe;border-radius:12px;padding:14px 18px}
+.summary h2{color:var(--blue-ink);margin-bottom:6px}
+.summary ul{margin:0;padding-left:20px} .summary li{margin:3px 0}
+.kpi .lab{font-size:12px;color:var(--sub)} .kpi .big{font-size:26px;font-weight:700;margin:2px 0 6px}
+.kpi .line{font-size:13px;margin-top:3px}
+.kpi.focus{border-color:#93c5fd;box-shadow:inset 4px 0 0 var(--blue)}
+.group-h{font-size:13px;font-weight:700;color:var(--sub);margin:4px 0 -4px}
+.badge{display:inline-block;border-radius:6px;padding:0 8px;font-weight:700;font-size:13px;line-height:22px;white-space:nowrap}
+.m-good{background:var(--blue-soft);color:var(--blue-ink)} .m-mid{background:var(--amber-soft);color:var(--amber-ink)}
+.m-bad{background:var(--red-soft);color:var(--red-ink)} .m-hold{background:var(--soft);color:#374151}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}
+.seg button{border:0;background:#fff;padding:8px 14px;font:inherit;cursor:pointer;min-height:40px}
+.seg button.on{background:var(--nav);color:#fff}
+.seg button+button{border-left:1px solid var(--line)}
+button.nav,button.plain{border:1px solid var(--line);background:#fff;border-radius:8px;min-width:40px;min-height:40px;cursor:pointer;font:inherit;padding:0 12px}
+button.nav:disabled{opacity:.35;cursor:not-allowed}
+button:focus-visible,a:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
+.tablebox{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:8px 10px;text-align:right;border-top:1px solid #e5e7eb;white-space:nowrap;vertical-align:middle}
+thead th{background:var(--soft);border-top:0;font-weight:600;font-size:12px}
+th.l,td.l{text-align:left}
+tr.focus th,tr.focus td{background:var(--blue-bg)}
+tr.sel th,tr.sel td{background:#e0ecff}
+th.pagecell{white-space:normal;word-break:break-all;max-width:320px;font-weight:500}
+td.statecell{white-space:normal;max-width:300px;font-size:12px;line-height:1.5}
+button.link{border:0;background:none;color:var(--blue);font:inherit;padding:4px 0;cursor:pointer;text-align:left}
+button.x{border:1px solid var(--red-line);background:#fff7ed;color:var(--red-ink);border-radius:6px;padding:3px 9px;font:inherit;font-weight:700;cursor:pointer;white-space:nowrap}
+button.x.mid{border-color:#fcd34d;background:var(--amber-soft);color:var(--amber-ink)}
+.note{font-size:12px;color:var(--sub);line-height:1.7}
+.warn{background:#fff7ed;border:1px solid var(--red-line);border-radius:10px;padding:10px 14px;font-size:13px}
+.box-link{display:block;color:inherit;text-decoration:none}
+.box-link:hover{border-color:var(--blue)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:#374151;margin:4px 0}
+.sw{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:4px}
+.up{color:var(--blue-ink);font-weight:700} .down{color:var(--red-ink);font-weight:700} .flat{color:var(--sub)}
+.tag{display:inline-block;border-radius:6px;padding:1px 7px;font-size:12px;font-weight:600;white-space:nowrap}
+.t-moved{background:var(--red-soft);color:var(--red-ink)} .t-ok{background:#dcfce7;color:#166534} .t-none{background:var(--soft);color:var(--sub)}
+.tip{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;border:1px solid #9ca3af;color:#4b5563;font-size:10px;font-weight:700;cursor:help;margin-left:3px;vertical-align:1px;background:#fff;position:relative}
+.tip:hover::after,.tip:focus::after{content:attr(data-tip);position:absolute;left:50%;top:22px;transform:translateX(-50%);width:260px;background:#111827;color:#fff;font-size:12px;font-weight:400;line-height:1.6;padding:8px 10px;border-radius:8px;z-index:30;white-space:normal;text-align:left}
+aside.drawer{position:fixed;top:0;right:0;width:min(460px,100%);height:100vh;overflow-y:auto;background:#fff;border-left:1px solid var(--line);box-shadow:-8px 0 24px rgba(0,0,0,.14);padding:20px;display:flex;flex-direction:column;gap:12px;z-index:40}
+aside.drawer[hidden]{display:none}
+.close{border:1px solid var(--line);background:#fff;border-radius:8px;width:40px;height:40px;cursor:pointer;font-size:18px}
+.btn{display:block;text-align:center;background:var(--blue);color:#fff;text-decoration:none;border-radius:8px;padding:11px;font-weight:700}
+.btn:hover{color:#fff;background:#1e40af}
+.muted{color:#9ca3af}
+.skeleton{height:120px;border-radius:12px;background:linear-gradient(90deg,#eceff3 25%,#f5f6f8 37%,#eceff3 63%);background-size:400% 100%;animation:sk 1.4s ease infinite}
+@keyframes sk{0%{background-position:100% 50%}100%{background-position:0 50%}}
+.err{color:var(--red-ink);font-size:13px}
+.crumb{font-size:13px} .crumb a{text-decoration:none}
+.scrollbox{overflow:auto;border:1px solid #e5e7eb;border-radius:8px}
+.scrollbox.rows7p{max-height:470px} .scrollbox.rows7q{max-height:330px}
+table.sticky thead th{position:sticky;top:0;z-index:2;background:var(--soft);box-shadow:0 1px 0 #e5e7eb}
+table.sticky th.pagecell{position:static}
+.t-bad{background:#fee2e2;color:#991b1b}
+a.ext{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border:1px solid var(--line);border-radius:6px;text-decoration:none;font-size:13px;margin-left:4px;vertical-align:middle;background:#fff}
+a.ext:hover{border-color:var(--blue);background:var(--blue-bg)}
+.flash{box-shadow:0 0 0 3px #93c5fd;transition:box-shadow .3s}
+.cal{display:inline-flex;align-items:center;gap:4px;font-size:13px;color:var(--sub)}
+.cal input{font:inherit;padding:7px 8px;border:1px solid var(--line);border-radius:8px;min-height:40px;background:#fff;color:var(--ink)}
+.rangebox{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.preset{border:1px solid var(--line);background:var(--soft);border-radius:999px;padding:5px 11px;font:inherit;font-size:12px;cursor:pointer}
+.preset:hover{border-color:var(--blue)}
+</style>
+</head>
+<body>
+<div class="shell">
+  <nav class="side" aria-label="メニュー">
+    <div class="brand">通販ダッシュボード（SEO）</div>
+    <a href="#top" data-r="top">トップ<small>今週の状況</small></a>
+    <a href="#a" data-r="a">A. 集客サマリー<small>目標・昨年との比較</small></a>
+    <a href="#b" data-r="b">B. 要因分析<small>自然検索が減った原因</small></a>
+    <a href="#c" data-r="c">C. キーワード<small>注力キーワードの順位</small></a>
+    <div class="foot">数値はすべてデータベースで計算した値です（GA4・Search Console・社内ファイル）。原因の判断は担当者が行います。</div>
+  </nav>
+  <div class="mainwrap"><div class="topbar"><button id="lang" class="plain langbtn" aria-label="Switch language">English</button></div><main id="view"><div class="skeleton"></div></main></div>
+</div>
+<aside class="drawer" id="drawer" hidden aria-label="要因のサマリー"></aside>
+
+<script>
+"use strict";
+// ───────── helpers ─────────
+const $view = document.getElementById("view");
+const $drawer = document.getElementById("drawer");
+let META = null;
+
+async function api(path, params) {
+  const qs = params ? "?" + new URLSearchParams(Object.entries(params).filter(([, v]) => v !== null && v !== undefined && v !== "")) : "";
+  const r = await fetch("/api/" + path + qs);
+  if (!r.ok) throw new Error(path + " (" + r.status + ")");
+  return r.json();
+}
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"}[c]));
+const has = (v) => v !== null && v !== undefined;
+const n0 = (v) => has(v) ? Math.round(v).toLocaleString("ja-JP") : "—";
+const pct = (v, d = 1) => has(v) ? (v * 100).toFixed(d) + "%" : "—";
+const sgn = (v, d = 1) => has(v) ? (v >= 0 ? "+" : "−") + Math.abs(v * 100).toFixed(d) + "%" : "—";
+const sgnN = (v) => has(v) ? (v >= 0 ? "+" : "−") + Math.abs(Math.round(v)).toLocaleString("ja-JP") : "—";
+const pts = (v, d = 2) => has(v) ? (v >= 0 ? "+" : "−") + Math.abs(v * 100).toFixed(d) + "ポイント" : "—";
+const pos = (v) => has(v) ? Number(v).toFixed(1) : "—";
+const ratio = (a, b) => has(a) && b ? a / b - 1 : null;
+const ymd = (d) => d.toISOString().slice(0, 10);
+const addDays = (s, n) => { const d = new Date(s + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return ymd(d); };
+const addMonths = (s, n) => { const d = new Date(s.slice(0, 8) + "01T00:00:00Z"); d.setUTCMonth(d.getUTCMonth() + n); return ymd(d); };
+const md = (s) => { const [, m, d] = s.split("-"); return Number(m) + "/" + Number(d); };
+const WD = ["日", "月", "火", "水", "木", "金", "土"];
+const wd = (s) => WD[new Date(s + "T00:00:00Z").getUTCDay()];
+const lastOfMonth = (s) => addDays(addMonths(s, 1), -1);
+const ym = (s) => `${s.slice(0, 4)}年${Number(s.slice(5, 7))}月`;
+const weekLabel = (w) => `${md(w)}（月）〜${md(addDays(w, 6))}（日）`;
+function badge(m) {
+  if (!m) return "";
+  const cls = {"〇": "m-good", "△": "m-mid", "×": "m-bad", "⚠": "m-hold"}[m] || "m-hold";
+  return `<span class="badge ${cls}">${esc(m)}</span>`;
+}
+const CH = {ALL: "全体（ALL）", Organic: "オーガニック（自然検索）", Direct: "ダイレクト", Paid: "広告（Paid）", Other: "その他"};
+const CH_SHORT = {ALL: "全体", Organic: "オーガニック", Direct: "ダイレクト", Paid: "広告", Other: "その他"};
+
+// Explanations for every term on screen (ⓘ).
+const GLOSSARY = {
+  "目標対比": "実績 ÷ 目標。目標は通販5カテゴリ集計の月次予算を日数で割った値（QA No.3）。〇 100%以上、△ 90%以上、× 90%未満。",
+  "昨年対比": "実績 ÷ 前年の同じ期間。日：設定により前年の同じ日付または同じ曜日、週：364日前の同じ週、月：前年の同じ月。",
+  "CV": "eコマース購入数（GA4 の purchase イベントの回数）。パーツ・周辺機器のみの注文も含みます。",
+  "CVR": "CV ÷ セッション。",
+  "構成比": "そのチャネルが全体に占める割合。",
+  "着地見込み": "月初からの実績 ÷ 経過日数 × 当月日数（進捗確認シートと同じ計算）。上乗せ＝（月目標 − 着地見込み）÷ 残日数。",
+  "表示回数": "Google検索結果に自社サイトが表示された回数。減ると「検索される回数（需要）」が減った可能性。",
+  "クリック数": "Google検索結果から自社サイトがクリックされた回数（自然検索の流入）。",
+  "CTR": "クリック数 ÷ 表示回数。順位が同じなのに下がる場合、検索結果での見え方（タイトル・説明文、AI回答や広告など）の影響の可能性。",
+  "平均掲載順位": "Googleのウェブ検索結果で、自社サイトが表示されたときの「いちばん上の自社の結果」の順位の平均（Search Consoleの値）。1位＝自然検索の最上部。広告は数えない。表示回数ごとの平均なので、期間の平均も表示回数で加重。サイト内検索や定点（順位ツール）とは別の数字。",
+  "指名検索": "「ドスパラ」「ガレリア」など社名・ブランド名を含む検索。指名以外の検索の方がSEOの影響を受けやすい。",
+  "定点": "順位計測ツールで毎日同じ条件で確認した順位（注力KW集計）。Search Consoleの平均とは別の数字。",
+  "マウス 定点": "競合（マウスコンピューター）の同じキーワードでの順位（定点）。",
+  "ページ状態": "Search ConsoleのURL検査の結果。↪ 移動＝別のURLへ転送（クリックは移動先へ移る）、✓ 登録済み＝Googleに正常に登録、✗ 未登録・エラー＝Googleに表示されない。毎週木曜に全週の上位40ページを確認。",
+  "移動先候補": "同じファイル名で、今週クリックのある別のURL。ページが移動した可能性。",
+  "自然検索の流入": "GA4で、そのページから始まった自然検索（Organic Search）のセッション数。",
+  "判断条件": "SEO担当の判断基準。① セッション前週比 ±3.9%、② CVR前週比 ±0.7%（単位は確認中・暫定）。"
+};
+const tip = (term) => GLOSSARY[term] ? `<span class="tip" tabindex="0" role="note" aria-label="${esc(term)}：${esc(GLOSSARY[term])}" data-tip="${esc(GLOSSARY[term])}">?</span>` : "";
+const T = (term, label) => `${esc(label || term)}${tip(term)}`;
+
+function hashParams() {
+  const [route, qs] = location.hash.replace(/^#/, "").split("?");
+  return {route: route || "top", p: Object.fromEntries(new URLSearchParams(qs || ""))};
+}
+function go(route, p) { location.hash = route + (p ? "?" + new URLSearchParams(Object.entries(p).filter(([, v]) => has(v) && v !== "")) : ""); }
+function freshChips(keys) {
+  return `<div class="chips">` + META.freshness.filter((f) => keys.includes(f.source)).map((f) =>
+    `<span class="chip" title="${esc(f.note)}">${esc(f.label_ja)}：${f.last_date ? md(f.last_date) + "まで" : "未取得"}</span>`).join("") + `</div>`;
+}
+function setting(k) { const s = META.settings.find((x) => x.key === k); return s ? s.value : null; }
+function navOn(route) { document.querySelectorAll("nav.side a").forEach((a) => a.classList.toggle("on", a.dataset.r === route)); }
+function periodNav(prev, label, next, latest, isLatest) {
+  return `<button class="nav" data-go="${prev}" aria-label="前の期間">‹</button><span class="chip" style="font-size:13px">${label}</span>
+    <button class="nav" data-go="${next}" aria-label="次の期間" ${next ? "" : "disabled"}>›</button>
+    <button class="plain" data-go="${latest}" ${isLatest ? "disabled" : ""}>最新</button>`;
+}
+
+// Line chart as inline SVG. series: [{label, color, dash, values:[{x, y}]}]; invert = rank (1 at top).
+function lineChart(series, opt = {}) {
+  const W = 800, H = opt.height || 230, P = {l: 56, r: 14, t: 10, b: 26};
+  const all = series.flatMap((s) => s.values.filter((v) => has(v.y)));
+  if (!all.length) return `<div class="note">データがありません</div>`;
+  const xs = [...new Set(series.flatMap((s) => s.values.map((v) => v.x)))].sort();
+  let lo = Math.min(...all.map((p) => p.y)), hi = Math.max(...all.map((p) => p.y));
+  const pad = (hi - lo) * 0.08 || 1; lo -= pad; hi += pad;
+  const X = (x) => P.l + (xs.length < 2 ? 0 : xs.indexOf(x) / (xs.length - 1)) * (W - P.l - P.r);
+  const Y = (y) => opt.invert ? P.t + (y - lo) / (hi - lo) * (H - P.t - P.b) : H - P.b - (y - lo) / (hi - lo) * (H - P.t - P.b);
+  const fmt = opt.fmt || ((v) => Math.round(v).toLocaleString("ja-JP"));
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opt.label || "推移")}" style="width:100%;height:auto;max-height:${H * 1.4}px">`;
+  for (const f of [0, 0.5, 1]) { const t = lo + (hi - lo) * f; svg += `<line x1="${P.l}" x2="${W - P.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="#e5e7eb"/><text x="${P.l - 6}" y="${Y(t) + 4}" text-anchor="end" font-size="11" fill="#4b5563">${fmt(t)}</text>`; }
+  const step = Math.max(1, Math.ceil(xs.length / 8));
+  xs.forEach((x, i) => { const last = i === xs.length - 1; if (last || (i % step === 0 && xs.length - 1 - i >= step / 2)) svg += `<text x="${X(x)}" y="${H - 6}" text-anchor="middle" font-size="11" fill="#4b5563">${esc(opt.xfmt ? opt.xfmt(x) : x)}</text>`; });
+  for (const s of series) {
+    const segs = []; let cur = [];
+    for (const v of s.values) { if (!has(v.y)) { if (cur.length) segs.push(cur); cur = []; } else cur.push([X(v.x), Y(v.y)]); }
+    if (cur.length) segs.push(cur);
+    for (const sg of segs) svg += sg.length === 1
+      ? `<circle cx="${sg[0][0]}" cy="${sg[0][1]}" r="3" fill="${s.color}"/>`
+      : `<polyline points="${sg.map((p) => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ")}" fill="none" stroke="${s.color}" stroke-width="${s.width || 2.5}" ${s.dash ? 'stroke-dasharray="6 5"' : ""}/>`;
+  }
+  svg += `</svg>`;
+  const legend = `<div class="legend">` + series.map((s) => `<span><span class="sw" style="${s.dash ? "border-top:2px dashed " + s.color + ";height:0" : "background:" + s.color}"></span>${esc(s.label)}</span>`).join("") + `</div>`;
+  return legend + svg;
+}
+const monday = (s) => { const d = new Date(s + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return ymd(d); };
+const clamp = (s, lo, hi) => s < lo ? lo : s > hi ? hi : s;
+// A calendar picker. kind = "date" | "week" (any day → its Monday) | "month". onPick(value) gets YYYY-MM-DD.
+function calInput(id, kind, value, min, max) {
+  if (kind === "month") return `<label class="cal">📅 <input type="month" id="${id}" value="${value.slice(0, 7)}" min="${min.slice(0, 7)}" max="${max.slice(0, 7)}" aria-label="月を選択"></label>`;
+  return `<label class="cal">📅 <input type="date" id="${id}" value="${value}" min="${min}" max="${max}" aria-label="${kind === "week" ? "週を選択（その日を含む週）" : "日付を選択"}"></label>`;
+}
+function bindCal(id, kind, min, max, onPick) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.onchange = () => {
+    if (!el.value) return;
+    let v = kind === "month" ? el.value + "-01" : el.value;
+    v = clamp(v, min, max);
+    if (kind === "week") v = monday(v);
+    onPick(v);
+  };
+}
+
+function bindGo(route, extra) { $view.querySelectorAll("[data-go]").forEach((b) => { if (b.dataset.go) b.onclick = () => go(route, {...extra, start: b.dataset.go, week: b.dataset.go}); }); }
+
+// ───────── TOP ─────────
+async function viewTop() {
+  const d = META.defaults;
+  const [ch, mv, fc] = await Promise.all([api("a/channels", {grain: "week", start: d.a_week}), api("c/movers", {week: d.c_week}), api("a/forecast", {asof: d.asof})]);
+  const all = ch.find((r) => r.channel_class === "ALL") || {};
+  const org = ch.find((r) => r.channel_class === "Organic") || {};
+  const fOrg = fc.find((r) => r.channel_class === "Organic") || {};
+  const pc = mv.find((r) => r.team === "PC") || {}, diy = mv.find((r) => r.team === "DIY") || {};
+  const points = [
+    `全体のセッションは目標対比 <b>${pct(all.ach_sessions)}</b> ${badge(all.mark_sessions)}、CVは <b>${pct(all.ach_cv)}</b> ${badge(all.mark_cv)}。`,
+    `オーガニック（自然検索）のセッションは目標対比 <b>${pct(org.ach_sessions)}</b> ${badge(org.mark_sessions)}、昨年の <b>${pct(org.yoy_sessions)}</b>。`,
+    `今月のオーガニック着地見込みは目標の <b>${pct(fOrg.landing_vs_target)}</b> ${badge(fOrg.mark)}（${md(d.asof)}時点）。`,
+    `注力キーワード（PC）は上昇 ${pc.up ?? "—"}・下降 ${pc.down ?? "—"}（${md(d.c_week)}週）。`];
+  $view.innerHTML = `
+  <header class="top"><div><h1>トップ</h1><div class="intro">今週の集客状況と、確認が必要な点をまとめています。対象週：${weekLabel(d.a_week)}</div></div>${freshChips(["ga4", "gsc"])}</header>
+  <section class="summary"><h2>今週のポイント</h2><ul>${points.map((x) => `<li>${x}</li>`).join("")}</ul>
+    ${org.mark_sessions && org.mark_sessions !== "〇" ? `<div style="margin-top:8px"><a href="#a?open=Organic">オーガニックの要因を見る →</a></div>` : ""}</section>
+  <div class="grid g2">
+    <a class="panel box-link" href="#a?grain=week&start=${d.a_week}">
+      <div class="panel-h"><h2>セッション・CV（週）</h2><span class="src">A. 集客サマリーへ →</span></div>
+      <div class="grid g2">
+        <div class="kpi"><div class="lab">セッション（全体）</div><div class="big">${n0(all.sessions)}</div>
+          <div class="line">目標対比 <b>${pct(all.ach_sessions)}</b> ${badge(all.mark_sessions)}</div><div class="line src">昨年対比 ${pct(all.yoy_sessions)}</div></div>
+        <div class="kpi"><div class="lab">オーガニック</div><div class="big">${n0(org.sessions)}</div>
+          <div class="line">目標対比 <b>${pct(org.ach_sessions)}</b> ${badge(org.mark_sessions)}</div><div class="line src">昨年対比 ${pct(org.yoy_sessions)}</div></div>
+      </div>
+    </a>
+    <a class="panel box-link" href="#c?start=${d.c_week}">
+      <div class="panel-h"><h2>注力キーワード順位（前週比）</h2><span class="src">C. キーワードへ →</span></div>
+      <div class="tablebox"><table><thead><tr><th class="l">チーム</th><th>上昇</th><th>下降</th><th>横ばい</th></tr></thead><tbody>
+        <tr><th class="l">PC</th><td class="up">${pc.up ?? "—"}</td><td class="down">${pc.down ?? "—"}</td><td class="flat">${pc.flat ?? "—"}</td></tr>
+        <tr><th class="l">DIY</th><td class="up">${diy.up ?? "—"}</td><td class="down">${diy.down ?? "—"}</td><td class="flat">${diy.flat ?? "—"}</td></tr>
+      </tbody></table></div>
+      <div class="note" style="margin-top:6px">${md(d.c_week)}週・Search Console平均掲載順位。±${esc(setting("keyword_flat_range"))}位未満は横ばい。</div>
+    </a>
+  </div>
+  <div class="note">〇 100%以上　△ 90%以上100%未満　× 90%未満（日次目標＝月次目標÷当月日数）。⚠＝目標の区分を確認中のため判定保留。週は月曜〜日曜。</div>`;
+}
+
+// ───────── A ─────────
+async function viewA(p) {
+  const d = META.defaults;
+  const grain = ["day", "week", "month", "range"].includes(p.grain) ? p.grain : "week";
+  const B = META.bounds.ga4;
+  const latest = grain === "day" ? d.a_day : grain === "month" ? d.a_month : grain === "range" ? addDays(d.a_day, -27) : d.a_week;
+  const start = clamp(p.start || latest, B.first_date, d.a_day);
+  const end = grain === "range" ? clamp(p.end || d.a_day, start, d.a_day) : grain === "day" ? start : grain === "week" ? addDays(start, 6) : lastOfMonth(start);
+  const ruleWeek = grain === "week" ? start : d.a_week;
+  const trendFrom = grain === "range" ? start : start.slice(0, 8) + "01", trendTo = grain === "range" ? end : [lastOfMonth(start), d.asof].sort()[0];
+  const channel = p.ch || "Organic";
+  $view.innerHTML = `<div class="skeleton"></div><div class="skeleton"></div>`;
+  const [rows, trend, fc, prog, rules] = await Promise.all([
+    grain === "range" ? api("a/range", {from: start, to: end}) : api("a/channels", {grain, start}), api("a/trend", {from: trendFrom, to: trendTo, channel}),
+    api("a/forecast", {asof: d.asof}), api("a/progress", {asof: d.asof}), api("a/rules", {week: ruleWeek})]);
+  const R = Object.fromEntries(rows.map((r) => [r.channel_class, r]));
+  const all = R.ALL || {}, org = R.Organic || {};
+  const days = Math.round((new Date(end) - new Date(start)) / 864e5) + 1;
+  const prevStart = grain === "day" ? addDays(start, -1) : grain === "week" ? addDays(start, -7) : grain === "month" ? addMonths(start, -1) : addDays(start, -days);
+  const nextCand = grain === "day" ? addDays(start, 1) : grain === "week" ? addDays(start, 7) : grain === "month" ? addMonths(start, 1) : addDays(start, days);
+  const next = grain === "range" ? (addDays(end, days) <= d.a_day ? nextCand : "") : (nextCand <= latest ? nextCand : "");
+  const label = grain === "day" ? `${md(start)}（${wd(start)}）` : grain === "week" ? weekLabel(start) : grain === "month" ? ym(start) : `${start.replace(/-/g, "/")}〜${end.replace(/-/g, "/")}（${days}日間）`;
+  const lyNote = grain === "day" ? (setting("yoy_rule_daily") === "same_weekday" ? "前年の同じ曜日" : "前年の同じ日付") : grain === "week" ? "364日前の同じ週" : grain === "month" ? "前年の同じ月" : "364日前の同じ期間（同じ曜日）";
+  const prevLab = grain === "day" ? "前日比" : grain === "week" ? "前週比" : grain === "month" ? "前月比" : "直前の同じ日数比";
+  const calKind = grain === "day" ? "date" : grain === "week" ? "week" : "month";
+  const presets = [["直近7日", addDays(d.a_day, -6), d.a_day], ["直近28日", addDays(d.a_day, -27), d.a_day], ["今月", d.a_day.slice(0, 8) + "01", d.a_day],
+    ["先月", addMonths(d.a_day, -1), addDays(d.a_day.slice(0, 8) + "01", -1)], ["今期（44期）", "2026-08-01", d.a_day]];
+  const timeCtrl = grain === "range"
+    ? `<div class="rangebox"><label class="cal">📅 <input type="date" id="rFrom" value="${start}" min="${B.first_date}" max="${d.a_day}" aria-label="開始日"></label>〜
+         <label class="cal"><input type="date" id="rTo" value="${end}" min="${B.first_date}" max="${d.a_day}" aria-label="終了日"></label>
+         <button class="plain" id="rApply">適用</button>
+         ${presets.map(([l, f, t]) => `<button class="preset" data-rf="${f}" data-rt="${t}">${l}</button>`).join("")}</div>`
+    : `${calInput("pick", calKind, start, B.first_date, latest)}`;
+  const cvrMark = (r) => r.cvr && r.target_cvr ? (r.cvr / r.target_cvr >= 1 ? "〇" : r.cvr / r.target_cvr >= 0.9 ? "△" : "×") : null;
+  const cards = (r, focus) => `
+    <div class="panel kpi ${focus ? "focus" : ""}"><div class="lab">セッション</div><div class="big">${n0(r.sessions)}</div>
+      <div class="line">${T("目標対比")} <b>${pct(r.ach_sessions)}</b> ${badge(r.mark_sessions)}</div><div class="line src">${T("昨年対比")} ${pct(r.yoy_sessions)}　／　${prevLab} ${sgn(r.wow_sessions)}</div></div>
+    <div class="panel kpi ${focus ? "focus" : ""}"><div class="lab">${T("CV", "CV（購入数）")}</div><div class="big">${n0(r.cv)}</div>
+      <div class="line">${T("目標対比")} <b>${pct(r.ach_cv)}</b> ${badge(r.mark_cv)}</div><div class="line src">${T("昨年対比")} ${pct(r.yoy_cv)}　／　${prevLab} ${sgn(r.wow_cv)}</div></div>
+    <div class="panel kpi ${focus ? "focus" : ""}"><div class="lab">${T("CVR")}</div><div class="big">${pct(r.cvr, 2)}</div>
+      <div class="line">目標 ${pct(r.target_cvr, 2)}　→ <b>${pct(r.cvr && r.target_cvr ? r.cvr / r.target_cvr : null)}</b> ${badge(cvrMark(r))}</div>
+      <div class="line src">昨年 ${pct(r.ly_cv && r.ly_sessions ? r.ly_cv / r.ly_sessions : null, 2)}　／　前期間 ${pct(r.prev_cv && r.prev_sessions ? r.prev_cv / r.prev_sessions : null, 2)}</div></div>`;
+  // the channel that moved most vs the previous period
+  const movers = rows.filter((r) => r.channel_class !== "ALL" && has(r.prev_sessions)).map((r) => ({c: r.channel_class, d: r.sessions - r.prev_sessions})).sort((a, b) => Math.abs(b.d) - Math.abs(a.d));
+  const fOrg = fc.find((r) => r.channel_class === "Organic") || {};
+  const points = [
+    `全体：セッション 目標対比 <b>${pct(all.ach_sessions)}</b> ${badge(all.mark_sessions)}・昨年の ${pct(all.yoy_sessions)}、CV 目標対比 <b>${pct(all.ach_cv)}</b> ${badge(all.mark_cv)}。`,
+    `オーガニック：セッション 目標対比 <b>${pct(org.ach_sessions)}</b> ${badge(org.mark_sessions)}・昨年の <b>${pct(org.yoy_sessions)}</b>、CV 目標対比 ${pct(org.ach_cv)} ${badge(org.mark_cv)}。`,
+    movers.length ? `${prevLab}で最も動いたチャネル：<b>${esc(CH_SHORT[movers[0].c])}</b>（${sgnN(movers[0].d)}セッション）。` : "",
+    `今月の着地見込み：オーガニックは目標の <b>${pct(fOrg.landing_vs_target)}</b> ${badge(fOrg.mark)}（${md(d.asof)}時点）。`].filter(Boolean);
+  const xCell = (r, m, val) => (m === "×" || m === "△") ? `<button class="x ${m === "△" ? "mid" : ""}" data-open="${r.channel_class}" title="要因のサマリーを開く">${pct(val)} ${esc(m)}</button>` : `${pct(val)} ${badge(m)}`;
+  const pf = Object.fromEntries(prog.map((r) => [r.channel_class + r.metric, r]));
+  const p0 = prog[0] || {};
+  const fcName = {ALL: "全体", Organic: "オーガニック", Paid: "広告", Direct: "ダイレクト"};
+  const progRow = (lab, r) => r ? `<tr><th class="l">${lab}</th><td>${n0(r.ytd_actual)}</td><td>${n0(r.ytd_target)}</td><td>${pct(r.ach)} ${badge(r.mark)}</td>
+     <td>${n0(r.half_target)}</td><td>${pct(r.half_used)}</td><td>${n0(r.year_target)}</td><td>${pct(r.year_used)}</td></tr>` : "";
+  const ruleBox = (r) => `<div class="panel"><div class="panel-h" style="margin-bottom:4px"><h2>${esc(r.label_ja)}</h2>${r.fired ? '<span class="badge m-bad">該当</span>' : '<span class="badge m-good">閾値内</span>'}</div>
+     <div>${r.rule_code === "SEO1" ? `セッション ${prevLab.replace("比", "")}比 <b>${sgn(r.change_rel)}</b>` : `CVR ${pct(r.prev_value, 2)} → ${pct(r.curr_value, 2)}（相対 <b>${sgn(r.change_rel)}</b>／${pts(r.change_pts)}）`}</div>
+     <div class="note">閾値 ±${(r.threshold * 100).toFixed(1)}%（${r.unit === "points" ? "ポイント差" : "相対"}${r.is_provisional ? "・暫定" : ""}）</div>
+     ${r.rule_code === "SEO1" ? `<div class="note">増減の内訳：オーガニック ${sgnN(r.d_organic)}／広告 ${sgnN(r.d_paid)}／ダイレクト ${sgnN(r.d_direct)}／その他 ${sgnN(r.d_other)}</div>` : ""}
+     <div style="margin-top:6px;font-weight:600">${esc(r.comment_ja)}</div>
+     ${r.finding === "organic_down" || r.finding === "both_down_organic_primary" ? `<div style="margin-top:6px"><a href="#b?week=${d.b_week}">B. 要因分析で原因を確認 →</a></div>` : ""}</div>`;
+  $view.innerHTML = `
+  <header class="top"><div><h1>A. 集客サマリー</h1><div class="intro">セッションとCVを目標・昨年と比べます（通販5カテゴリ集計の日次・週次・月次・進捗確認と同じ計算）。</div></div>
+    <div class="ctrl">
+      <div class="seg" role="group" aria-label="期間の単位">${["day", "week", "month", "range"].map((g) => `<button data-grain="${g}" class="${g === grain ? "on" : ""}">${{day: "日", week: "週", month: "月", range: "期間指定"}[g]}</button>`).join("")}</div>
+      ${periodNav(prevStart, label, next, latest, grain !== "range" && start === latest)}
+      ${freshChips(["ga4", "target"])}
+    </div></header>
+  <div class="ctrl">${timeCtrl}</div>
+  <section class="summary"><h2>${grain === "week" ? "この週" : grain === "day" ? "この日" : grain === "month" ? "この月" : "この期間"}のポイント</h2><ul>${points.map((x) => `<li>${x}</li>`).join("")}</ul></section>
+  <div class="group-h">全体</div><div class="grid g3">${cards(all, false)}</div>
+  <div class="group-h">オーガニック（自然検索）</div><div class="grid g3">${cards(org, true)}</div>
+  <section class="panel"><div class="panel-h"><h2>チャネル別（日次シートと同じ並び）</h2><span class="src">昨年＝${lyNote}。<b>× や △ をクリック</b>すると右側に要因のサマリー</span></div>
+    <div class="tablebox"><table><thead><tr><th class="l">チャネル</th><th>セッション</th><th>${T("目標対比")}</th><th>${T("昨年対比")}</th><th>${prevLab}</th><th>${T("CV")}</th><th>${T("目標対比")}</th><th>${T("昨年対比")}</th><th>${T("構成比", "構成比（セッション）")}</th><th>構成比（CV）</th></tr></thead><tbody>
+    ${rows.map((r) => `<tr class="${r.channel_class === "Organic" ? "focus" : ""}"><th class="l">${esc(CH[r.channel_class])}</th><td>${n0(r.sessions)}</td><td>${r.target_sessions ? xCell(r, r.mark_sessions, r.ach_sessions) : "—"}</td><td>${pct(r.yoy_sessions)}</td><td>${sgn(r.wow_sessions)}</td>
+      <td>${n0(r.cv)}</td><td>${r.target_cv ? xCell(r, r.mark_cv, r.ach_cv) : "—"}</td><td>${pct(r.yoy_cv)}</td><td>${pct(r.share_sessions)}</td><td>${pct(r.share_cv)}</td></tr>`).join("")}
+    </tbody></table></div>
+    <div class="note" style="margin-top:6px">⚠ 広告：目標の区分が実績と合わないため判定保留（確認中）。その他＝チャネル定義で区分なしのチャネル（目標なし）。目標は44期（2026年8月〜）のみ。</div></section>
+  <section class="panel"><div class="panel-h"><h2>${esc(CH_SHORT[channel])}のセッション　日別（${grain === "range" ? md(trendFrom) + "〜" + md(trendTo) : ym(trendFrom)}）</h2>
+      <div class="seg" role="group" aria-label="グラフのチャネル">${["Organic", "ALL"].map((c) => `<button data-ch="${c}" class="${c === channel ? "on" : ""}">${CH_SHORT[c]}</button>`).join("")}</div></div>
+    ${lineChart([
+      {label: "今年", color: "#1d4ed8", values: trend.map((t) => ({x: t.d, y: t.sessions}))},
+      {label: "昨年（" + (setting("yoy_rule_daily") === "same_weekday" ? "同じ曜日" : "同じ日付") + "）", color: "#9ca3af", values: trend.map((t) => ({x: t.d, y: t.ly_sessions}))},
+      {label: "日次目標", color: "#ea580c", dash: true, width: 2, values: trend.map((t) => ({x: t.d, y: t.target_sessions}))}],
+      {xfmt: md, label: "日別セッションの推移"})}</section>
+  <div class="grid g2">
+    <section class="panel"><div class="panel-h"><h2>${T("着地見込み", ym(d.asof) + " 着地見込み")}</h2><span class="src">${md(d.asof)}時点（進捗確認）</span></div>
+      <div class="tablebox"><table><thead><tr><th class="l"></th><th>月目標</th><th>着地見込み</th><th>目標対比</th><th>1日あたり上乗せ</th></tr></thead><tbody>
+      ${fc.map((r) => `<tr class="${r.channel_class === "Organic" ? "focus" : ""}"><th class="l">${fcName[r.channel_class]}</th><td>${n0(r.month_target)}</td><td>${n0(r.landing)}</td><td>${pct(r.landing_vs_target)} ${badge(r.mark)}</td><td>${r.extra_per_day > 0 ? "+" + n0(r.extra_per_day) : "不要（目標超過ペース）"}</td></tr>`).join("")}
+      </tbody></table></div>
+      <div class="note" style="margin-top:6px">残り ${fc[0] ? fc[0].days_left : "—"}日。上乗せ＝目標に届くために、今のペースに1日あたり追加で必要なセッション。</div></section>
+    <section class="panel"><div class="panel-h"><h2>期の進捗（月次予算）</h2><span class="src">期初〜${md(d.asof)}・経過 ${p0.days_elapsed}/${p0.year_days}日</span></div>
+      <div class="tablebox"><table><thead><tr><th class="l">指標</th><th>期初来 実績</th><th>期初来 目標</th><th>目標対比</th><th>${esc(p0.half_label || "")}目標</th><th>消化</th><th>年間目標</th><th>消化</th></tr></thead><tbody>
+        ${progRow("セッション（全体）", pf.ALLsessions)}${progRow("CV（全体）", pf.ALLcv)}${progRow("セッション（オーガニック）", pf.Organicsessions)}${progRow("CV（オーガニック）", pf.Organiccv)}
+      </tbody></table></div></section>
+  </div>
+  <section><div class="panel-h"><h2>${T("判断条件", "判断条件の結果")}（${weekLabel(ruleWeek)}）</h2><span class="src">SEO担当の判断基準 ①②・週単位</span></div><div class="grid g2">${rules.map(ruleBox).join("")}</div></section>`;
+  $view.querySelectorAll("[data-grain]").forEach((b) => b.onclick = () => go("a", {grain: b.dataset.grain}));
+  $view.querySelectorAll("[data-go]").forEach((b) => { if (b.dataset.go) b.onclick = () => go("a", grain === "range"
+      ? {grain, start: b.dataset.go, end: addDays(b.dataset.go, days - 1), ch: channel} : {grain, start: b.dataset.go, ch: channel}); });
+  bindCal("pick", calKind, B.first_date, latest, (v) => go("a", {grain, start: v, ch: channel}));
+  const applyRange = (f, t) => { if (f && t) go("a", {grain: "range", start: [f, t].sort()[0], end: [f, t].sort()[1], ch: channel}); };
+  const rApply = document.getElementById("rApply");
+  if (rApply) rApply.onclick = () => applyRange(document.getElementById("rFrom").value, document.getElementById("rTo").value);
+  $view.querySelectorAll("[data-rf]").forEach((b) => b.onclick = () => applyRange(b.dataset.rf, b.dataset.rt));
+  $view.querySelectorAll("[data-ch]").forEach((b) => b.onclick = () => go("a", {grain, start, end: grain === "range" ? end : "", ch: b.dataset.ch}));
+  $view.querySelectorAll("[data-open]").forEach((b) => b.onclick = () => openDrawer(b.dataset.open, R[b.dataset.open], grain, start));
+  if (p.open && R[p.open]) openDrawer(p.open, R[p.open], grain, start);
+}
+
+async function openDrawer(cls, row, grain, start) {
+  const d = META.defaults;
+  $drawer.hidden = false;
+  $drawer.innerHTML = `<div class="skeleton"></div>`;
+  const head = `<div style="display:flex;justify-content:space-between;align-items:center"><h2>${esc(CH[cls])}：要因のサマリー</h2><button class="close" aria-label="閉じる" id="dclose">×</button></div>
+    <div class="src">セッション 目標対比 ${pct(row.ach_sessions)} ${badge(row.mark_sessions)}　CV 目標対比 ${pct(row.ach_cv)} ${badge(row.mark_cv)}</div>`;
+  if (cls !== "Organic") {
+    $drawer.innerHTML = head + `<table><tbody>
+      <tr><th class="l">セッション</th><td>前期間比 ${sgn(row.wow_sessions)}</td><td>昨年対比 ${pct(row.yoy_sessions)}</td></tr>
+      <tr><th class="l">CV</th><td>前期間比 ${sgn(row.wow_cv)}</td><td>昨年対比 ${pct(row.yoy_cv)}</td></tr></tbody></table>
+      <div class="warn">Search Console のデータは自然検索だけが対象のため、このチャネルの詳細分析（B画面）はありません。</div>`;
+  } else {
+    const week = grain === "week" && start <= d.b_week ? start : d.b_week;
+    const [tot, pages] = await Promise.all([api("b/totals", {week}), api("b/pages", {week, limit: 3})]);
+    const cur = tot.find((t) => t.period === "current") || {}, cmp = tot.find((t) => t.period === "compare") || {};
+    const read = (v, up, down) => !has(v) ? "" : v > 0.02 ? up : v < -0.02 ? down : "ほぼ横ばい";
+    $drawer.innerHTML = head + `
+      <div class="note">Search Console：${weekLabel(week)} と前年同週の比較${week !== start ? "（Search Consoleは2〜3日遅れのため、データがそろった直近の週）" : ""}</div>
+      <table><tbody>
+        <tr><th class="l">${T("表示回数")}</th><td>${sgn(ratio(cur.impressions, cmp.impressions))}</td><td class="l note">${read(ratio(cur.impressions, cmp.impressions), "検索される回数が増加", "検索される回数が減少")}</td></tr>
+        <tr><th class="l">${T("クリック数")}</th><td>${sgn(ratio(cur.clicks, cmp.clicks))}</td><td class="l note">自然検索からの流入</td></tr>
+        <tr><th class="l">${T("CTR")}</th><td>${pct(cmp.ctr, 2)} → ${pct(cur.ctr, 2)}</td><td class="l note">${read(ratio(cur.ctr, cmp.ctr), "クリック率が上昇", "クリック率が低下")}</td></tr>
+        <tr><th class="l">${T("平均掲載順位")}</th><td>${pos(cmp.avg_position)} → ${pos(cur.avg_position)}</td><td class="l note">${cur.avg_position < cmp.avg_position ? "順位は改善" : cur.avg_position > cmp.avg_position ? "順位は悪化" : "変化なし"}</td></tr>
+      </tbody></table>
+      <div><b>クリックが大きく減ったページ</b>${pages.map((pg) => `<div class="note">${esc(pg.path)}（${sgnN(pg.click_change)}）${pg.status && pg.status !== "unknown" ? "　" + statusCell(pg) : ""}</div>`).join("")}</div>
+      <a class="btn" href="#b?week=${week}">詳しく見る → B. 要因分析</a>`;
+  }
+  document.getElementById("dclose").onclick = closeDrawer;
+  translateDom($drawer);
+  document.getElementById("dclose").focus();
+}
+function closeDrawer() { $drawer.hidden = true; $drawer.innerHTML = ""; }
+
+// ───────── B ─────────
+// ↗ opens the real Dospara page in a new tab (separate from selecting the row).
+const extLink = (url) => url ? `<a class="ext" href="${esc(url)}" target="_blank" rel="noopener noreferrer" title="ドスパラのページを新しいタブで開く" aria-label="ドスパラのページを新しいタブで開く">↗</a>` : "";
+const ymdJ = (s) => { const [y, m, d] = s.split("-"); return `${y}/${Number(m)}/${Number(d)}`; };
+// When the page was shown in Google, from our own Search Console archive (weekly impressions).
+// first_seen = archive_start means "already shown before our archive starts" — we cannot tell how long before.
+function pageTimeline(g) {
+  if (!g.first_seen) return `<div class="note tl">アーカイブ期間中、Googleに表示された記録なし</div>`;
+  const parts = [];
+  parts.push(g.first_seen > g.archive_start ? `初めて表示：${ymdJ(g.first_seen)}の週` : `${ymdJ(g.archive_start)}以前から表示`);
+  if (g.impr_cur === 0) parts.push(`最後に表示：${ymdJ(g.last_seen)}の週`);
+  if (g.status === "moved" && g.moved_to_first_seen)
+    parts.push(g.moved_to_first_seen > g.archive_start ? `移動先の初表示：${ymdJ(g.moved_to_first_seen)}の週` : `移動先は${ymdJ(g.archive_start)}以前から表示`);
+  return `<div class="note tl">${parts.join("　")}</div>`;
+}
+// Was the page already gone in the selected week? (no impressions that week = not shown in Google then)
+const goneThatWeek = (g) => g.impr_cur === 0;
+function statusCell(g) {
+  const path = (u) => (u || "").replace(/^https?:\/\/[^/]+/, "");
+  const crawl = g.last_crawl ? `最終クロール ${md(g.last_crawl)}` : "";
+  // Google's URL Inspection reports today's status only: say on which day.
+  const asof = g.inspected_at ? `<span class="note">（${ymdJ(g.inspected_at.slice(0, 10))}時点）</span>` : "";
+  const tl = pageTimeline(g);
+  if (g.status === "moved" && !goneThatWeek(g)) {
+    // Moved since, but still in Google in the selected week: the move does not explain this week's loss.
+    return `<span class="tag t-none" title="${esc(crawl)}">この週は表示あり・後に移動</span>${asof} <span data-raw>${esc(path(g.moved_to))}</span> ${extLink(g.moved_to)}${tl}`;
+  }
+  if (g.status === "moved") {
+    const share = g.clicks_cmp && has(g.moved_to_clicks_cur) ? g.moved_to_clicks_cur / g.clicks_cmp : null;
+    // A destination much bigger than the old page (e.g. a category top) gets clicks for many reasons: no ratio.
+    const kept = !has(share) ? "" : share > 2 ? `<span class="flat">移動先は他の流入も多いページのため比較不可</span>`
+      : share >= 0.5 ? `<span class="up">旧URLの ${pct(share, 0)}</span>` : `<span class="down">旧URLの ${pct(share, 0)}</span>`;
+    return `<span class="tag t-moved" title="${esc(crawl)}">↪ 移動</span>${asof} <span data-raw>${esc(path(g.moved_to))}</span> ${extLink(g.moved_to)}
+      <div class="note">移動先のこの週のクリック ${n0(g.moved_to_clicks_cur)}　${kept}</div>${tl}`;
+  }
+  const gone = goneThatWeek(g) ? `<div class="note down">この週はGoogleに表示なし</div>` : "";
+  if (g.status === "indexed") return `<span class="tag t-ok" title="${esc(crawl)}">✓ 登録済み</span>${asof}${gone}${g.moved_to ? `<div class="note">${T("移動先候補")}：<span data-raw>${esc(path(g.moved_to))}</span>（この週 ${n0(g.moved_to_clicks_cur)}）</div>` : ""}${tl}`;
+  if (g.status === "problem") return `<span class="tag t-bad" title="${esc(crawl)}">✗ 未登録・エラー</span>${asof}${gone}<div class="note">${esc(g.coverage_state || "")}</div>${tl}`;
+  return `<span class="tag t-none">未検査</span>${gone}${tl}`;
+}
+async function viewB(p) {
+  const d = META.defaults;
+  const latest = d.b_week;
+  const GB = META.bounds.gsc;
+  const week = monday(clamp(p.week || latest, GB.first_date, latest));
+  // No Search Console data a year before this week (history starts 2025-07-29) → compare with the previous week.
+  const lyMissing = addDays(week, -364) < GB.first_date;
+  const compare = p.compare || (lyMissing ? "prev" : setting("compare_default") || "ly");
+  const filter = p.filter || "all";
+  $view.innerHTML = `<div class="skeleton"></div><div class="skeleton"></div>`;
+  const [tot, brand, pagesAll, monthly] = await Promise.all([api("b/totals", {week, compare}), api("b/brand", {week, compare}), api("b/pages", {week, compare, limit: 40}), api("b/monthly")]);
+  const gone = pagesAll.filter((g) => g.clicks_cur === 0);
+  const moved = pagesAll.filter((g) => g.status === "moved" && goneThatWeek(g));   // moved by that week
+  const live = pagesAll.filter((g) => g.impr_cur > 0);          // still shown in Google this week
+  const pages = filter === "gone" ? gone : filter === "moved" ? moved : filter === "live" ? live : pagesAll;
+  const sel = p.page || (pages[0] && pages[0].page);
+  const [queries, evs] = await Promise.all([sel ? api("b/queries", {page: sel, week, compare, limit: 30}) : [], api("events", {from: addDays(week, -28), to: addDays(week, 6)})]);
+  const cur = tot.find((t) => t.period === "current") || {}, cmp = tot.find((t) => t.period === "compare") || {};
+  const cmpLab = compare === "ly" ? "前年同週" : "前週";
+  const bB = brand.find((b) => b.segment === "brand") || {}, bN = brand.find((b) => b.segment === "non_brand") || {};
+  const imp = ratio(cur.impressions, cmp.impressions), clk = ratio(cur.clicks, cmp.clicks), ctrD = has(cur.ctr) && has(cmp.ctr) ? cur.ctr - cmp.ctr : null;
+  const posBetter = has(cur.avg_position) && cur.avg_position < cmp.avg_position;
+  const movedLost = moved.filter((g) => g.clicks_cmp && has(g.moved_to_clicks_cur) && g.moved_to_clicks_cur / g.clicks_cmp < 0.5);
+  const points = [
+    `クリック <b>${sgn(clk)}</b>・表示回数 <b>${sgn(imp)}</b>（${cmpLab}比）。${has(imp) && has(clk) && clk < imp - 0.03 ? "表示回数よりクリックの減りが大きい。" : ""}`,
+    `平均掲載順位は ${pos(cmp.avg_position)} → ${pos(cur.avg_position)}（${posBetter ? "改善" : "悪化または横ばい"}）、CTRは ${pts(ctrD)}。${posBetter && ctrD < 0 ? "<b>順位は良くなったがクリック率は低下</b>。" : ""}`,
+    `指名検索のクリック ${sgn(ratio(bB.clicks_cur, bB.clicks_cmp))}、それ以外 ${sgn(ratio(bN.clicks_cur, bN.clicks_cmp))}。`,
+    moved.length ? `URLが移動したページ <b>${moved.length}件</b>。うち移動先のクリックが旧URLの半分未満：<b>${movedLost.length}件</b>${movedLost.length ? "（" + movedLost.slice(0, 3).map((g) => `<span data-raw>${esc(g.path)}</span>`).join("、") + "）" : ""}。` : ""].filter(Boolean);
+  const card = (term, v, prev, change) => `<div class="panel kpi"><div class="lab">${T(term)}</div><div class="big" style="font-size:22px">${v}</div><div class="line">${cmpLab} ${prev}　<b>${change}</b></div></div>`;
+  const incomplete = (cur.days || 0) < 7 ? `<div class="warn">この週の Search Console データは ${cur.days || 0}日分のみです（2〜3日遅れ）。</div>` : "";
+  const nextW = addDays(week, 7) <= latest ? addDays(week, 7) : "";
+  const filters = [["all", `すべて（${pagesAll.length}）`], ["live", `表示中のページ（${live.length}）`], ["moved", `移動したページ（${moved.length}）`], ["gone", `クリック0（${gone.length}）`]];
+  $view.innerHTML = `
+  <header class="top"><div><div class="crumb"><a href="#a">A. 集客サマリー</a> › B. 要因分析</div><h1>B. 要因分析（自然検索）</h1>
+      <div class="intro">自然検索が減ったとき、「需要・順位・見え方・ページ」のどこで変わったかを並べます。判断は担当者が行います。</div></div>
+    <div class="ctrl">
+      <div class="seg" role="group" aria-label="比較対象">${[["prev", "前週と比較"], ["ly", "前年同週と比較"]].map(([k, l]) => `<button data-cmp="${k}" class="${k === compare ? "on" : ""}">${l}</button>`).join("")}</div>
+      ${periodNav(addDays(week, -7), weekLabel(week), nextW, latest, week === latest)}
+      ${calInput("pickB", "week", week, GB.first_date, addDays(latest, 6))}
+      ${freshChips(["gsc", "inspection"])}
+    </div></header>
+  ${incomplete}
+  ${compare === "ly" && lyMissing ? `<div class="warn">前年同週（${md(addDays(week, -364))}〜）は Search Console のデータがないため比較できません（データは ${GB.first_date.replace(/-/g, "/")} から）。「前週と比較」をお使いください。</div>` : ""}
+  ${has(cmp.clicks) ? `<section class="summary"><h2>この週のポイント</h2><ul>${points.map((x) => `<li>${x}</li>`).join("")}</ul></section>` : ""}
+  ${lyMissing && !p.compare ? `<div class="note">この週は前年のデータがないため、前週と比較しています。</div>` : ""}
+  <section><div class="panel-h"><h2>1. 検索全体：需要か、順位か、見え方か</h2></div><div class="grid g4">
+    ${card("表示回数", n0(cur.impressions), n0(cmp.impressions), sgn(imp))}
+    ${card("クリック数", n0(cur.clicks), n0(cmp.clicks), sgn(clk))}
+    ${card("CTR", pct(cur.ctr, 2), pct(cmp.ctr, 2), pts(ctrD))}
+    ${card("平均掲載順位", pos(cur.avg_position), pos(cmp.avg_position), posBetter ? "改善" : cur.avg_position > cmp.avg_position ? "悪化" : "変化なし")}
+  </div>
+  <div class="note" style="margin-top:6px">読み方：表示回数が減る＝検索される回数（需要）の減少。順位が悪化＝ランキングの問題。順位が同じでCTRだけ下がる＝検索結果での見え方の問題の可能性。</div></section>
+  <section class="panel"><div class="panel-h"><h2>2. ${T("指名検索")}とそれ以外</h2></div>
+    <div class="tablebox"><table><thead><tr><th class="l">区分</th><th>クリック</th><th>${cmpLab}比</th><th>表示回数</th><th>${cmpLab}比</th><th>平均順位（${cmpLab}）</th></tr></thead><tbody>
+    ${brand.map((b) => `<tr><th class="l">${b.segment === "brand" ? "指名検索" : "それ以外"}</th><td>${n0(b.clicks_cur)}</td><td>${sgn(ratio(b.clicks_cur, b.clicks_cmp))}</td><td>${n0(b.impr_cur)}</td><td>${sgn(ratio(b.impr_cur, b.impr_cmp))}</td><td>${pos(b.pos_cur)}（${pos(b.pos_cmp)}）</td></tr>`).join("")}
+    </tbody></table></div>
+    <div class="note" style="margin-top:6px">${has(bB.unattributed_clicks_cur) && cur.clicks ? `Googleが検索語を非公開にしているクリック ${n0(bB.unattributed_clicks_cur)}（全体の ${pct(bB.unattributed_clicks_cur / cur.clicks)}）はどちらにも含まれません。` : ""}</div></section>
+  <section class="panel"><div class="panel-h"><h2>3. クリックが減ったページ（減少数の大きい順）</h2>
+      <div class="seg" role="group" aria-label="絞り込み">${filters.map(([k, l]) => `<button data-filter="${k}" class="${k === filter ? "on" : ""}">${l}</button>`).join("")}</div></div>
+    <div class="scrollbox rows7p"><table class="sticky"><thead><tr><th class="l">ページ（名前をクリック → 下の4. に検索語／↗ → サイトを開く）</th><th>クリック<br>${cmpLab} → 今週</th><th>増減</th><th>${T("平均掲載順位", "平均順位")}<br>${cmpLab} → 今週</th><th>${T("自然検索の流入", "GA4 自然検索")}<br>${cmpLab} → 今週</th><th class="l">${T("ページ状態")}</th></tr></thead><tbody>
+    ${pages.map((g) => `<tr class="${g.page === sel ? "sel" : ""}"><th class="l pagecell"><button class="link" data-raw data-page="${esc(g.page)}" title="下の4. に検索語を表示">${esc(g.path)}</button> ${extLink(g.page)}${g.areas ? `<div class="note">${esc(g.areas)}</div>` : ""}</th>
+      <td>${n0(g.clicks_cmp)} → ${n0(g.clicks_cur)}</td><td class="down">${sgnN(g.click_change)}</td><td>${pos(g.pos_cmp)} → ${pos(g.pos_cur)}</td>
+      <td>${n0(g.ga4_organic_cmp)} → ${n0(g.ga4_organic_cur)}</td><td class="l statecell">${statusCell(g)}</td></tr>`).join("") || '<tr><td class="l" colspan="6">該当するページはありません</td></tr>'}
+    </tbody></table></div>
+    <div class="note" style="margin-top:8px">並び順は${cmpLab}からのクリック減少が大きい順。${cmpLab === "前年同週" ? "1年の間に移動・終了したページが上位に来やすいため、今もGoogleに表示されているページだけを見るには「表示中のページ」を選んでください。" : ""}<br>ページ状態はGoogleのURL検査による<b>検査日時点</b>の状態です（Googleは過去の状態を返しません）。その週にページがGoogleに出ていたかは、当システムの記録（毎週の表示回数）から「初めて表示／最後に表示」で示します。</div>
+    <div class="note"><b>ページ状態の見方</b>：↪ 移動＝別のURLへ転送（移動先のクリックが旧URLと同じ程度なら実質的な減少ではない）／✓ 登録済み＝ページはGoogleに正常に登録（順位・検索語・CTRを確認）／✗ 未登録・エラー＝Googleに表示されない技術的な問題の可能性。URL検査は毎週木曜、全週の上位40ページを確認（28日ごとに再確認）。</div></section>
+  <section class="panel" id="qsec"><div class="panel-h"><h2>4. 検索語：<span data-raw>${esc(sel ? sel.replace(/^https?:\/\/[^/]+/, "") : "—")}</span> ${extLink(sel)}</h2><span class="src">3. で選んだページの検索語・クリックの減少が大きい順</span></div>
+    <div class="scrollbox rows7q"><table class="sticky"><thead><tr><th class="l">検索語</th><th class="l">区分</th><th>クリック（${cmpLab} → 今週）</th><th>${T("平均掲載順位", "平均順位")}（${cmpLab} → 今週）</th></tr></thead><tbody>
+    ${queries.map((x) => `<tr><th class="l" data-raw>${esc(x.query)}</th><td class="l">${x.is_brand ? '<span class="tag t-none">指名</span>' : ""}</td><td>${n0(x.clicks_cmp)} → ${n0(x.clicks_cur)}</td><td>${pos(x.pos_cmp)} → ${pos(x.pos_cur)}</td></tr>`).join("") || '<tr><td class="l" colspan="4">データがありません</td></tr>'}
+    </tbody></table></div></section>
+  ${monthlySection(monthly, week)}
+  <section class="panel"><h2>6. 出来事（直近4週）</h2>
+    <div class="note" style="margin-top:6px">${evs.length ? evs.map((e) => `${md(e.d)} ${esc(e.description)}`).join("<br>") : "登録なし。Googleのアップデート、ページ改修、セール開始などを登録すると、ここに表示されます（登録画面は次の段階）。"}</div></section>`;
+  bindCal("pickB", "week", GB.first_date, addDays(latest, 6), (v) => go("b", {week: v, compare, filter}));
+  $view.querySelectorAll("[data-cmp]").forEach((b) => b.onclick = () => go("b", {week, compare: b.dataset.cmp, filter}));
+  $view.querySelectorAll("[data-go]").forEach((b) => { if (b.dataset.go) b.onclick = () => go("b", {week: b.dataset.go, compare, filter}); });
+  $view.querySelectorAll("[data-filter]").forEach((b) => b.onclick = () => go("b", {week, compare, filter: b.dataset.filter}));
+  $view.querySelectorAll("[data-page]").forEach((b) => b.onclick = () => { pendingScroll = "qsec"; go("b", {week, compare, filter, page: b.dataset.page}); });
+}
+
+function monthlySection(rows, week) {
+  if (!rows.length) return "";
+  const lab = (r) => r.month_start.slice(2, 7).replace("-", "/") + (r.days < r.days_in_month ? "*" : "");
+  const full = rows.filter((r) => r.days >= 7);                        // drop a month with only a few days
+  const x = (r) => r.month_start;
+  const xfmt = (m) => { const r = rows.find((z) => z.month_start === m); return r ? lab(r) : m; };
+  const ctr = lineChart([
+      {label: "全体", color: "#6b7280", values: full.map((r) => ({x: x(r), y: r.ctr * 100}))},
+      {label: "指名検索", color: "#ea580c", values: full.map((r) => ({x: x(r), y: r.brand_ctr * 100}))},
+      {label: "それ以外", color: "#1d4ed8", values: full.map((r) => ({x: x(r), y: r.nonbrand_ctr * 100}))}],
+    {xfmt, fmt: (v) => v.toFixed(1) + "%", label: "月別CTRの推移", height: 220});
+  // clicks per day, so a partial month is comparable
+  const clk = lineChart([
+      {label: "指名検索", color: "#ea580c", values: full.map((r) => ({x: x(r), y: r.brand_clicks / r.days}))},
+      {label: "それ以外", color: "#1d4ed8", values: full.map((r) => ({x: x(r), y: r.nonbrand_clicks / r.days}))}],
+    {xfmt, label: "1日あたりクリック数の推移", height: 220});
+  const imp = lineChart([
+      {label: "指名検索", color: "#ea580c", values: full.map((r) => ({x: x(r), y: r.brand_impr / r.days}))},
+      {label: "それ以外", color: "#1d4ed8", values: full.map((r) => ({x: x(r), y: r.nonbrand_impr / r.days}))}],
+    {xfmt, label: "1日あたり表示回数の推移", height: 220});
+  const posChart = lineChart([{label: "それ以外の平均掲載順位", color: "#1d4ed8", values: full.map((r) => ({x: x(r), y: r.nonbrand_position}))}],
+    {xfmt, invert: true, fmt: (v) => v.toFixed(1) + "位", label: "指名以外の平均掲載順位の推移（上ほど上位）", height: 220});
+  const sel = week.slice(0, 8) + "01";
+  return `<section class="panel"><div class="panel-h"><h2>5. 月別の推移：CTRと指名検索</h2><span class="src">Search Console の全期間（16か月）。* は途中までの月</span></div>
+    <div class="grid g2">
+      <div><div class="group-h">${T("CTR")}（月別）</div>${ctr}</div>
+      <div><div class="group-h">${T("平均掲載順位", "指名以外の平均掲載順位")}（上ほど上位）</div>${posChart}</div>
+      <div><div class="group-h">${T("クリック数", "1日あたりクリック数")}</div>${clk}</div>
+      <div><div class="group-h">${T("表示回数", "1日あたり表示回数")}</div>${imp}</div>
+    </div>
+    <div class="note" style="margin-top:6px">読み方：「それ以外」の順位が良くなっているのにCTRとクリックが下がっている場合、検索結果での見え方（AI回答・広告など）の影響の可能性。指名検索の表示回数の減少は、ブランドへの需要の減少。1日あたりの値なので、日数の違う月どうしでも比べられます。</div>
+    <details style="margin-top:8px"><summary style="cursor:pointer">表で見る</summary>
+      <div class="tablebox" style="margin-top:8px"><table><thead><tr><th class="l">月</th><th>日数</th><th>クリック</th><th>前年同月比</th><th>表示回数</th><th>CTR</th><th>指名 クリック</th><th>指名 表示回数</th><th>指名 CTR</th><th>それ以外 クリック</th><th>それ以外 表示回数</th><th>それ以外 CTR</th><th>それ以外 平均順位</th></tr></thead><tbody>
+      ${rows.map((r) => `<tr class="${r.month_start === sel ? "sel" : ""}"><th class="l">${esc(lab(r))}</th><td>${r.days}</td><td>${n0(r.clicks)}</td><td>${has(r.clicks_ly) ? sgn(ratio(r.clicks, r.clicks_ly)) : "—"}</td><td>${n0(r.impressions)}</td><td>${pct(r.ctr, 2)}</td>
+        <td>${n0(r.brand_clicks)}</td><td>${n0(r.brand_impr)}</td><td>${pct(r.brand_ctr, 2)}</td><td>${n0(r.nonbrand_clicks)}</td><td>${n0(r.nonbrand_impr)}</td><td>${pct(r.nonbrand_ctr, 2)}</td><td>${pos(r.nonbrand_position)}</td></tr>`).join("")}
+      </tbody></table></div>
+      <div class="note" style="margin-top:6px">前年同月比は、前年の同じ月のデータがそろっている月だけ（Search Console は16か月分のため2026年8月以降）。</div></details></section>`;
+}
+
+// ───────── C ─────────
+async function viewC(p) {
+  const d = META.defaults;
+  const grain = p.grain === "month" ? "month" : "week";
+  const latest = grain === "week" ? d.c_week : d.c_week.slice(0, 8) + "01";
+  const KB = META.bounds.keyword;
+  const start = clamp(p.start || latest, monday(KB.first_date), latest);
+  const team = p.team || "PC";
+  const sort = p.sort || "default";
+  const only = p.only || "all";
+  $view.innerHTML = `<div class="skeleton"></div><div class="skeleton"></div>`;
+  let rows = await api("c/keywords", {grain, start, team});
+  const kid = Number(p.kw) || (rows[0] && rows[0].keyword_id);
+  const kw = rows.find((r) => r.keyword_id === kid) || rows[0] || {};
+  if (only === "down") rows = rows.filter((r) => r.movement === "down");
+  if (only === "missed") rows = rows.filter((r) => r.target_status === "missed");
+  if (sort === "change") rows = [...rows].sort((a, b) => (a.change ?? 0) - (b.change ?? 0));
+  if (sort === "rank") rows = [...rows].sort((a, b) => (a.avg_position ?? 99) - (b.avg_position ?? 99));
+  if (sort === "clicks") rows = [...rows].sort((a, b) => (b.clicks ?? 0) - (a.clicks ?? 0));
+  const tFrom = grain === "week" ? addDays(start, -7 * 25) : "2022-11-01";
+  const trend = kid ? await api("c/trend", {keyword_id: kid, grain, from: tFrom, to: start}) : [];
+  const prevStart = grain === "week" ? addDays(start, -7) : addMonths(start, -1);
+  const nextCand = grain === "week" ? addDays(start, 7) : addMonths(start, 1);
+  const next = nextCand <= latest ? nextCand : "";
+  const label = grain === "week" ? weekLabel(start) : ym(start);
+  const rankLast = (META.freshness.find((f) => f.source === "rank") || {}).last_date;
+  const mv = (r) => r.movement === "up" ? `<span class="up">▲ ${r.change.toFixed(1)}</span>` : r.movement === "down" ? `<span class="down">▼ ${Math.abs(r.change).toFixed(1)}</span>` : r.movement === "flat" ? `<span class="flat">→ 横ばい</span>` : "—";
+  const tgt = (r) => r.target_rank ? `${Number(r.target_rank)}位 ${r.target_status === "achieved" ? '<span class="badge m-good">達成</span>' : '<span class="badge m-bad">未達</span>'}` : "—";
+  const base = {grain, start, team, sort, only, kw: kid};
+  $view.innerHTML = `
+  <header class="top"><div><h1>C. キーワード</h1><div class="intro">注力キーワードのGoogle順位を週・月で確認します（注力KW集計と同じキーワード）。</div></div>
+    <div class="ctrl">
+      <div class="seg" role="group" aria-label="期間の単位">${["week", "month"].map((g) => `<button data-grain="${g}" class="${g === grain ? "on" : ""}">${g === "week" ? "週" : "月"}</button>`).join("")}</div>
+      ${periodNav(prevStart, label, next, latest, start === latest)}
+      ${calInput("pickC", grain === "week" ? "week" : "month", start, KB.first_date, grain === "week" ? addDays(latest, 6) : latest)}
+      ${freshChips(["gsc", "rank"])}
+    </div></header>
+  <div class="ctrl">
+    <div class="seg" role="tablist" aria-label="チーム">${["PC", "DIY"].map((t) => `<button data-team="${t}" class="${t === team ? "on" : ""}">${t === "PC" ? "PC 9語" : "DIY 30語"}</button>`).join("")}</div>
+    <div class="seg" role="group" aria-label="絞り込み">${[["all", "すべて"], ["down", "下降のみ"], ["missed", "目標未達のみ"]].map(([k, l]) => `<button data-only="${k}" class="${k === only ? "on" : ""}">${l}</button>`).join("")}</div>
+    <label class="src">並び順 <select data-sort style="font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;min-height:40px">
+      ${[["default", "標準"], ["change", "下降が大きい順"], ["rank", "順位が高い順"], ["clicks", "クリックが多い順"]].map(([k, l]) => `<option value="${k}" ${k === sort ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+  </div>
+  <section class="panel"><div class="panel-h"><h2>順位一覧</h2><span class="src">キーワードをクリック → 下に推移</span></div>
+    <div class="tablebox"><table><thead><tr><th class="l">キーワード</th><th>${T("平均掲載順位", "GSC順位")}</th><th>${grain === "week" ? "前週" : "前月"}</th><th>変化</th><th>${T("クリック数", "クリック")}</th><th>${T("表示回数")}</th><th>${T("CTR")}</th><th>${T("定点")}</th><th>${T("マウス 定点")}</th><th>目標順位</th></tr></thead><tbody>
+    ${rows.map((r) => `<tr class="${r.keyword_id === kid ? "sel" : ""}"><th class="l"><button class="link" data-raw data-kw="${r.keyword_id}">${esc(r.keyword)}</button></th>
+      <td><b>${pos(r.avg_position)}</b></td><td>${pos(r.prev_position)}</td><td>${mv(r)}</td><td>${n0(r.clicks)}</td><td>${n0(r.impressions)}</td><td>${pct(r.ctr)}</td>
+      <td>${has(r.rank_self) ? Number(r.rank_self).toFixed(1) : '<span class="muted">—</span>'}</td><td>${has(r.rank_mouse) ? Number(r.rank_mouse).toFixed(1) : '<span class="muted">—</span>'}</td><td>${tgt(r)}</td></tr>`).join("") || '<tr><td class="l" colspan="10">該当するキーワードはありません</td></tr>'}
+    </tbody></table></div>
+    <div class="note" style="margin-top:6px">±${esc(setting("keyword_flat_range"))}位未満は横ばい。定点・マウス 定点は ${rankLast ? md(rankLast) : "—"} まで（以降は確認中）。目標順位はDIYピックアップの15語のみ。</div></section>
+  <section class="panel"><div class="panel-h"><h2>順位の推移：<span data-raw>${esc(kw.keyword || "—")}</span></h2><span class="src">${grain === "week" ? "週次・直近26週" : "月次・2022年11月〜"}／上ほど上位</span></div>
+    ${lineChart([
+      {label: "GSC順位", color: "#1d4ed8", values: trend.map((t) => ({x: t.period_start, y: t.avg_position}))},
+      {label: "定点（ドスパラ）", color: "#6b7280", values: trend.map((t) => ({x: t.period_start, y: t.rank_self}))},
+      {label: "マウス 定点", color: "#ea580c", values: trend.map((t) => ({x: t.period_start, y: t.rank_mouse}))}],
+      {invert: true, xfmt: (x) => grain === "week" ? md(x) : x.slice(2, 7).replace("-", "/"), fmt: (v) => v.toFixed(1) + "位", label: "順位の推移（上ほど上位）"})}
+    <div class="note">2025年7月以前のGSC順位は注力KW集計から読込（単純平均）。</div></section>
+  <a href="#a?ch=Organic">自然検索の流入（A. 集客サマリー）を見る →</a>`;
+  $view.querySelectorAll("[data-grain]").forEach((b) => b.onclick = () => go("c", {grain: b.dataset.grain, team}));
+  $view.querySelectorAll("[data-go]").forEach((b) => { if (b.dataset.go) b.onclick = () => go("c", {...base, start: b.dataset.go}); });
+  bindCal("pickC", grain === "week" ? "week" : "month", KB.first_date, grain === "week" ? addDays(latest, 6) : latest, (v) => go("c", {...base, start: v}));
+  $view.querySelectorAll("[data-team]").forEach((b) => b.onclick = () => go("c", {grain, start, team: b.dataset.team, sort, only}));
+  $view.querySelectorAll("[data-only]").forEach((b) => b.onclick = () => go("c", {...base, only: b.dataset.only}));
+  $view.querySelectorAll("[data-sort]").forEach((s) => s.onchange = () => go("c", {...base, sort: s.value}));
+  $view.querySelectorAll("[data-kw]").forEach((b) => b.onclick = () => go("c", {...base, kw: b.dataset.kw}));
+}
+
+
+// ───────── language: Japanese on screen, English on request ─────────
+// The screens are written in Japanese. In English mode every text node and the attributes people
+// read (tooltips, labels) go through the dictionary below, longest phrase first. Elements marked
+// data-raw (keywords, search queries, page paths) are data and are never translated.
+let LANG = "ja";
+try { LANG = localStorage.getItem("seo-dash-lang") === "en" ? "en" : "ja"; } catch (e) { /* storage blocked: Japanese */ }
+const EN = {
+  // navigation, titles
+  "通販ダッシュボード（SEO）": "Mail-order dashboard (SEO)", "今週の状況": "This week", "目標・昨年との比較": "vs target and last year",
+  "自然検索が減った原因": "Why organic search fell", "注力キーワードの順位": "Target keyword ranks",
+  "数値はすべてデータベースで計算した値です（GA4・Search Console・社内ファイル）。原因の判断は担当者が行います。": "All figures are calculated in the database (GA4, Search Console, internal files). Judging the cause is up to the person in charge.",
+  "A. 集客サマリー": "A. Traffic summary", "B. 要因分析（自然検索）": "B. Cause analysis (organic search)", "B. 要因分析": "B. Cause analysis", "C. キーワード": "C. Keywords", "トップ": "Top",
+  "A. 集客サマリーへ →": "To A. Traffic summary →", "C. キーワードへ →": "To C. Keywords →",
+  "今週の集客状況と、確認が必要な点をまとめています。対象週：": "This week's traffic and what needs checking. Week: ",
+  "セッションとCVを目標・昨年と比べます（通販5カテゴリ集計の日次・週次・月次・進捗確認と同じ計算）。": "Sessions and CV against target and last year (same calculations as the 通販5カテゴリ集計 daily / weekly / monthly / progress sheets).",
+  "自然検索が減ったとき、「需要・順位・見え方・ページ」のどこで変わったかを並べます。判断は担当者が行います。": "When organic search falls, this lays out where it changed: demand, ranking, how results look, or pages. The person in charge judges the cause.",
+  "注力キーワードのGoogle順位を週・月で確認します（注力KW集計と同じキーワード）。": "Google ranks of the target keywords by week or month (same keywords as 注力KW集計).",
+  // summary boxes
+  "今週のポイント": "Key points this week", "この週のポイント": "Key points for this week", "この日のポイント": "Key points for this day", "この月のポイント": "Key points for this month",
+  "全体のセッションは目標対比": "Total sessions vs target", "オーガニック（自然検索）のセッションは目標対比": "Organic sessions vs target",
+  "今月のオーガニック着地見込みは目標の": "This month's organic forecast is", "注力キーワード（PC）は上昇": "Target keywords (PC): up",
+  "全体：セッション 目標対比": "Total: sessions vs target", "オーガニック：セッション 目標対比": "Organic: sessions vs target",
+  "で最も動いたチャネル：": " — channel that moved most: ", "今月の着地見込み：オーガニックは目標の": "Month-end forecast: organic at",
+  "セッション）。": " sessions).", "時点）。": ")", "・下降": ", down", "週）。": " week).", "オーガニックの要因を見る →": "See why organic is behind →",
+  "、CVは": "; CV", "、昨年の": ", last year", "、CV 目標対比": ", CV vs target", "・昨年の": ", last year",
+  "表示回数よりクリックの減りが大きい。": "Clicks fell more than impressions.", "順位は良くなったがクリック率は低下": "Ranking improved but the click-through rate fell",
+  "平均掲載順位は": "Average position", "指名検索のクリック": "Brand-search clicks", "、それ以外": ", other searches",
+  "クリックが0になったページ": "Pages now at 0 clicks", "（うち転送を確認": " (redirect confirmed for", "（改善）、CTRは": " (improved), CTR", "（悪化または横ばい）、CTRは": " (worse or flat), CTR",
+  // KPI and tables
+  "セッション（全体）": "Sessions (total)", "セッション（オーガニック）": "Sessions (organic)", "CV（全体）": "CV (total)", "CV（オーガニック）": "CV (organic)",
+  "オーガニック（自然検索）": "Organic search", "全体（ALL）": "Total (ALL)", "広告（Paid）": "Ads (Paid)", "CV（購入数）": "CV (purchases)",
+  "セッション": "Sessions", "オーガニック": "Organic", "ダイレクト": "Direct", "広告": "Ads", "その他": "Other", "全体": "Total",
+  "目標対比": "vs target", "昨年対比": "vs last year", "前日比": "vs prev. day", "前週比": "vs prev. week", "前月比": "vs prev. month",
+  "構成比（セッション）": "Share (sessions)", "構成比（CV）": "Share (CV)", "構成比": "Share", "チャネル別（日次シートと同じ並び）": "By channel (same order as the 日次 sheet)",
+  "チャネル": "Channel", "昨年＝": "Last year = ", "前年の同じ日付": "same date last year", "前年の同じ曜日": "same weekday last year", "364日前の同じ週": "the same week 364 days earlier", "前年の同じ月": "same month last year",
+  "× や △ をクリック": "Click × or △", "すると右側に要因のサマリー": " to open the cause summary on the right",
+  "⚠ 広告：目標の区分が実績と合わないため判定保留（確認中）。その他＝チャネル定義で区分なしのチャネル（目標なし）。目標は44期（2026年8月〜）のみ。": "⚠ Ads: the target's channel definition does not match the actuals, so no judgement (being confirmed). Other = channels with no class in チャネル定義 (no target). Targets exist for 44期 (from Aug 2026) only.",
+  "目標": "Target", "昨年": "Last year", "前期間": "Prev. period", "今年": "This year", "日次目標": "Daily target", "（同じ日付）": " (same date)", "（同じ曜日）": " (same weekday)",
+  "のセッション　日別": " sessions, daily", "日別セッションの推移": "Daily sessions", "グラフのチャネル": "Chart channel",
+  "着地見込み": "Month-end forecast", "時点（進捗確認）": " (progress sheet)", "月目標": "Monthly target", "1日あたり上乗せ": "Extra per day needed", "不要（目標超過ペース）": "None (ahead of target)",
+  "残り": "", "日。上乗せ＝目標に届くために、今のペースに1日あたり追加で必要なセッション。": " day(s) left. Extra = sessions needed per day on top of the current pace to reach the target.",
+  "期の進捗（月次予算）": "Fiscal-year progress (月次予算)", "期初〜": "From fiscal-year start to ", "・経過": ", elapsed ", "日": " days",
+  "指標": "Measure", "期初来 実績": "Year to date", "期初来 目標": "Target to date", "上期目標": "First-half target", "下期目標": "Second-half target", "消化": "Used", "年間目標": "Annual target",
+  "判断条件の結果": "Rule results", "SEO担当の判断基準 ①②・週単位": "SEO team rules ① ② (weekly)", "① 集客状況": "① Traffic", "② 購入効率": "② Purchase efficiency",
+  "該当": "Triggered", "閾値内": "Within threshold", "閾値": "Threshold", "（相対・暫定）": " (relative, provisional)", "（ポイント差・暫定）": " (points, provisional)", "（相対）": " (relative)", "（ポイント差）": " (points)",
+  "増減の内訳：オーガニック": "Breakdown: organic", "／広告": " / ads", "／ダイレクト": " / direct", "／その他": " / other", "（相対": " (relative", "比": "",
+  "閾値内（対応不要）": "Within threshold (no action)", "増加（増加時の対応は確認中）": "Increase (action for increases being confirmed)",
+  "オーガニック減が主因 → SEO担当へFB": "Organic decline is the main cause → feedback to SEO", "広告流入減が主因 → 広告担当へFB": "Ad traffic decline is the main cause → feedback to ads team",
+  "両方減少：減少寄与の大きいオーガニックを主因として報告": "Both fell: report organic (larger share of the decline) as the main cause",
+  "両方減少：減少寄与の大きい広告を主因として報告": "Both fell: report ads (larger share of the decline) as the main cause",
+  "減少（オーガニック・広告以外が主因）": "Decrease (main cause neither organic nor ads)",
+  "セッション増＋CV横ばい/減 → 流入の質を確認": "Sessions up + CV flat/down → check traffic quality",
+  "セッション横ばい＋CVR減 → 商品・価格・ページ側を確認": "Sessions flat + CVR down → check products, prices, pages",
+  "CVR・セッションとも増 → 改善要因を確認": "CVR and sessions both up → check what improved",
+  "判断表の分岐に該当なし（例：セッション横ばい＋CVR増）→ 担当者が確認": "No matching branch in the rule table (e.g. sessions flat + CVR up) → for the person in charge",
+  "B. 要因分析で原因を確認 →": "Check the cause in B. Cause analysis →", "ポイント": " pts",
+  // drawer
+  "：要因のサマリー": ": cause summary", "Search Console のデータは自然検索だけが対象のため、このチャネルの詳細分析（B画面）はありません。": "Search Console covers organic search only, so there is no detailed analysis (screen B) for this channel.",
+  " と前年同週の比較": " vs the same week last year", "（Search Consoleは2〜3日遅れのため、データがそろった直近の週）": " (Search Console runs 2–3 days behind, so the latest complete week)",
+  "検索される回数が増加": "More searches", "検索される回数が減少": "Fewer searches", "自然検索からの流入": "Visits from organic search", "クリック率が上昇": "Click rate up", "クリック率が低下": "Click rate down",
+  "順位は改善": "Ranking improved", "順位は悪化": "Ranking worse", "変化なし": "No change", "ほぼ横ばい": "About flat", "クリックが大きく減ったページ": "Pages that lost most clicks", "詳しく見る → B. 要因分析": "See details → B. Cause analysis",
+  // B
+  "前週と比較": "vs previous week", "前年同週と比較": "vs same week last year", "前年同週": "Same week last year", "前週": "Previous week", "前月": "Previous month",
+  "1. 検索全体：需要か、順位か、見え方か": "1. All search: demand, ranking or appearance?",
+  "読み方：表示回数が減る＝検索される回数（需要）の減少。順位が悪化＝ランキングの問題。順位が同じでCTRだけ下がる＝検索結果での見え方の問題の可能性。": "How to read: fewer impressions = less search demand. Worse position = a ranking problem. Same position but lower CTR = possibly how the result looks on Google.",
+  "2. 指名検索": "2. Brand search", "とそれ以外": " vs other searches", "区分": "Type", "指名検索": "Brand search", "それ以外": "Other searches", "指名": "Brand",
+  "平均順位": "Avg. position", "Googleが検索語を非公開にしているクリック": "Clicks whose query Google hides", "（全体の": " (", "）はどちらにも含まれません。": " of total) are in neither row.",
+  "3. クリックが減ったページ": "3. Pages that lost clicks", "すべて": "All", "ページ（クリックで検索語）": "Page (click for queries)", "増減": "Change",
+  "自然検索の流入（GA4）": "Organic sessions (GA4)", "ページ状態": "Page status", "↪ 転送": "↪ Redirect", "✓ 登録済み": "✓ Indexed", "未検査": "Not inspected",
+  "最終クロール": "Last crawl", "移動先候補": "Possible new URL", "今週": "this week", "さらに表示（全": "Show more (all ", "件）": ")", "上位10件に戻す": "Back to top 10",
+  "該当するページはありません": "No matching pages", "4. 検索語：": "4. Queries: ", "クリックの減少が大きい順": "Largest click loss first", "検索語": "Query", "データがありません": "No data",
+  "5. 出来事（直近4週）": "5. Events (last 4 weeks)", "登録なし。Googleのアップデート、ページ改修、セール開始などを登録すると、ここに表示されます（登録画面は次の段階）。": "None registered. Google updates, page changes, sale starts etc. will appear here once registered (entry screen: next stage).",
+  "この週の Search Console データは ": "Search Console has only ", "日分のみです（2〜3日遅れ）。": " day(s) of data for this week (2–3 days behind).",
+  "改善": "Improved", "悪化": "Worse", "クリック数": "Clicks", "クリック": "Clicks", "表示回数": "Impressions", "平均掲載順位": "Avg. position",
+  // C
+  "PC 9語": "PC (9 words)", "DIY 30語": "DIY (30 words)", "下降のみ": "Falling only", "目標未達のみ": "Target missed only", "並び順": "Sort",
+  "標準": "Default", "下降が大きい順": "Biggest fall first", "順位が高い順": "Best rank first", "クリックが多い順": "Most clicks first",
+  "順位一覧": "Rank list", "キーワードをクリック → 下に推移": "Click a keyword → trend below", "キーワード": "Keyword", "GSC順位": "GSC position", "変化": "Change",
+  "マウス 定点": "Mouse (fixed-point)", "定点（ドスパラ）": "Fixed-point (Dospara)", "定点": "Fixed-point", "目標順位": "Target rank", "達成": "Met", "未達": "Missed", "→ 横ばい": "→ Flat",
+  "該当するキーワードはありません": "No matching keywords", "位未満は横ばい。定点・マウス 定点は ": " positions = flat. Fixed-point and Mouse ranks available until ", " まで（以降は確認中）。目標順位はDIYピックアップの15語のみ。": " (after that: being confirmed). Target ranks exist for the 15 DIYピックアップ words only.",
+  "順位の推移：": "Rank trend: ", "週次・直近26週": "weekly, last 26 weeks", "月次・2022年11月〜": "monthly, from Nov 2022", "／上ほど上位": " / higher = better",
+  "2025年7月以前のGSC順位は注力KW集計から読込（単純平均）。": "GSC positions before Jul 2025 come from 注力KW集計 (simple average).", "順位の推移（上ほど上位）": "Rank trend (higher = better)",
+  "自然検索の流入（A. 集客サマリー）を見る →": "See organic traffic (A. Traffic summary) →", "チーム": "Team", "上昇": "Up", "下降": "Down", "横ばい": "Flat",
+  "注力キーワード順位（前週比）": "Target keyword ranks (vs previous week)", "週・Search Console平均掲載順位。±": " week, Search Console average position. Less than ±",
+  "セッション・CV（週）": "Sessions and CV (week)",
+  "〇 100%以上　△ 90%以上100%未満　× 90%未満（日次目標＝月次目標÷当月日数）。⚠＝目標の区分を確認中のため判定保留。週は月曜〜日曜。": "〇 100% or more　△ 90–99%　× under 90% (daily target = monthly target ÷ days in month). ⚠ = target definition being confirmed, no judgement. Weeks run Monday–Sunday.",
+  // controls, chips, errors
+  "日": "Day", "週": "Week", "月": "Month", "最新": "Latest", "前の期間": "Previous period", "次の期間": "Next period", "期間の単位": "Period", "比較対象": "Compare with", "絞り込み": "Filter",
+  "まで": "", "未取得": "not loaded", "閉じる": "Close", "要因のサマリーを開く": "Open cause summary", "表示できませんでした：": "Could not display: ", "再読み込み": "Reload", "メニュー": "Menu",
+  "Search Console：": "Search Console: ", "GA4：": "GA4: ", "URL検査": "URL inspection", "定点（順位ツール）": "Fixed-point (rank tool)", "目標（月次予算）": "Target (月次予算)",
+  "直近3日は毎日取り直し": "last 3 days re-pulled daily", "2〜3日遅れ・日付は米国太平洋時間": "2–3 days behind; dates in US Pacific time", "注力KW集計から読込": "loaded from 注力KW集計",
+  "通販5カテゴリ集計 › 月次予算": "通販5カテゴリ集計 › 月次予算", "毎週・クリック減の上位ページ": "weekly, pages with the largest click loss",
+  "上期": "First half", "下期": "Second half", "中古販売": "Used sales", "中古買取": "Used buy-back", "サービス": "Services",
+  // glossary (tooltips)
+  "実績 ÷ 目標。目標は通販5カテゴリ集計の月次予算を日数で割った値（QA No.3）。〇 100%以上、△ 90%以上、× 90%未満。": "Actual ÷ target. The target is 月次予算 (通販5カテゴリ集計) divided by days in the month (QA No.3). 〇 100%+, △ 90%+, × under 90%.",
+  "実績 ÷ 前年の同じ期間。日：設定により前年の同じ日付または同じ曜日、週：364日前の同じ週、月：前年の同じ月。": "Actual ÷ the same period last year. Day: same date or same weekday (setting); week: the week 364 days earlier; month: same month last year.",
+  "eコマース購入数（GA4 の purchase イベントの回数）。パーツ・周辺機器のみの注文も含みます。": "E-commerce purchases (GA4 purchase events), including parts- and peripherals-only orders.",
+  "CV ÷ セッション。": "CV ÷ sessions.", "そのチャネルが全体に占める割合。": "The channel's share of the total.",
+  "月初からの実績 ÷ 経過日数 × 当月日数（進捗確認シートと同じ計算）。上乗せ＝（月目標 − 着地見込み）÷ 残日数。": "Actual so far ÷ days elapsed × days in month (same as the 進捗確認 sheet). Extra = (monthly target − forecast) ÷ days left.",
+  "Google検索結果に自社サイトが表示された回数。減ると「検索される回数（需要）」が減った可能性。": "Times our site appeared in Google results. A fall suggests less search demand.",
+  "Google検索結果から自社サイトがクリックされた回数（自然検索の流入）。": "Clicks from Google results to our site (organic visits).",
+  "クリック数 ÷ 表示回数。順位が同じなのに下がる場合、検索結果での見え方（タイトル・説明文、AI回答や広告など）の影響の可能性。": "Clicks ÷ impressions. If it falls while position holds, how the result appears (title, description, AI answers, ads…) may be the cause.",
+  "Google検索結果での平均順位（1位が最上部）。数字が大きくなると悪化。期間の平均は表示回数で加重。": "Average position in Google results (1 = top). Higher number = worse. Period averages are weighted by impressions.",
+  "「ドスパラ」「ガレリア」など社名・ブランド名を含む検索。指名以外の検索の方がSEOの影響を受けやすい。": "Searches containing the shop or brand name (ドスパラ, ガレリア…). Non-brand searches depend more on SEO.",
+  "順位計測ツールで毎日同じ条件で確認した順位（注力KW集計）。Search Consoleの平均とは別の数字。": "Rank checked daily by the rank tool under fixed conditions (注力KW集計). Different from the Search Console average.",
+  "競合（マウスコンピューター）の同じキーワードでの順位（定点）。": "Competitor (Mouse Computer) rank for the same keyword (fixed-point).",
+  "Search ConsoleのURL検査の結果。リダイレクト＝別のURLへ転送されている。毎週木曜に全週の上位40ページを確認。": "Search Console URL Inspection. Redirect = forwarded to another URL. Every Thursday, the top 40 pages of every week are inspected (rechecked every 28 days).",
+  "同じファイル名で、今週クリックのある別のURL。ページが移動した可能性。": "Another URL with the same file name that has clicks this week — the page may have moved.",
+  "GA4で、そのページから始まった自然検索（Organic Search）のセッション数。": "GA4 organic-search sessions that started on this page.",
+  "SEO担当の判断基準。① セッション前週比 ±3.9%、② CVR前週比 ±0.7%（単位は確認中・暫定）。": "SEO team rules: ① sessions ±3.9% vs previous week, ② CVR ±0.7% vs previous week (unit being confirmed, provisional).",
+  "判断条件": "Rules", "自然検索の流入": "Organic sessions",
+  "前年同週比": "vs same week last year", "前期間比": "vs prev. period", "クリック0になったページ": "Pages at 0 clicks",
+  "・Search Console平均掲載順位。±": ", Search Console avg. position. Less than ±", "未満は横ばい。": " = flat. ", "未満は横ばい": " = flat",
+  "メニュー": "Menu", "要因のサマリー": "Cause summary",
+  "期間指定": "Custom range",
+  "ページ状態はGoogleのURL検査による": "Page status is from Google's URL Inspection, ", "検査日時点": "as of the inspection date", "の状態です（Googleは過去の状態を返しません）。その週にページがGoogleに出ていたかは、当システムの記録（毎週の表示回数）から「初めて表示／最後に表示」で示します。": " (Google gives no past status). Whether the page was in Google that week comes from our own weekly impression records: “First shown / Last shown”.", "移動先のこの週のクリック": "New URL's clicks that week", "この週": "that week", "この週はGoogleに表示なし": "Not in Google that week", "アーカイブ期間中、Googleに表示された記録なし": "Never shown in Google during our archive", "表示中のページ": "Pages still in Google", "移動先は他の流入も多いページのため比較不可": "New URL also gets other traffic, so no comparison",
+  "noindex タグによって除外されました": "Excluded by a noindex tag", "ページにリダイレクトがあります": "Page redirects", "並び順は": "Sorted by click loss vs ",
+  "からのクリック減少が大きい順。": ", largest first. ",
+  "1年の間に移動・終了したページが上位に来やすいため、今もGoogleに表示されているページだけを見るには「表示中のページ」を選んでください。": "Pages moved or ended during the year tend to rank first; choose “Pages still in Google” to see only pages that still appear.",
+  "ドスパラのページを新しいタブで開く": "Open the Dospara page in a new tab", "下の4. に検索語を表示": "Show its queries in 4. below",
+  "ページ（名前をクリック → 下の4. に検索語／↗ → サイトを開く）": "Page (click the name → queries in 4. below; ↗ → open the site)",
+  "3. で選んだページの検索語・クリックの減少が大きい順": "Queries of the page chosen in 3, largest click loss first",
+  "Googleのウェブ検索結果で、自社サイトが表示されたときの「いちばん上の自社の結果」の順位の平均（Search Consoleの値）。1位＝自然検索の最上部。広告は数えない。表示回数ごとの平均なので、期間の平均も表示回数で加重。サイト内検索や定点（順位ツール）とは別の数字。": "Average position of our highest result in Google web search, each time our site appeared (Search Console). 1 = the top organic result; ads are not counted. It is an average per impression, so period averages are weighted by impressions. Not the site's own search, and not the rank tool's fixed-point rank.",
+  "Search ConsoleのURL検査の結果。↪ 移動＝別のURLへ転送（クリックは移動先へ移る）、✓ 登録済み＝Googleに正常に登録、✗ 未登録・エラー＝Googleに表示されない。毎週木曜に全週の上位40ページを確認。": "Search Console URL Inspection. ↪ Moved = forwards to another URL (its clicks go there); ✓ Indexed = in Google normally; ✗ Not indexed / error = Google cannot show it. Every Thursday, the top 40 pages of every week are inspected (rechecked every 28 days).",
+  "↪ 移動": "↪ Moved", "✗ 未登録・エラー": "✗ Not indexed / error", "移動先の今週のクリック": "Clicks to the new URL this week", "旧URLの": "", "移動したページ": "Moved pages", "クリック0": "0 clicks",
+  "URLが移動したページ": "Pages whose URL moved: ", "。うち移動先のクリックが旧URLの半分未満：": ". New URL gets under half the old clicks: ",
+  "3. クリックが減ったページ（減少数の大きい順）": "3. Pages that lost clicks (largest loss first)", "ページ（クリックで検索語を表示）": "Page (click to show its queries)",
+  "GA4 自然検索": "GA4 organic", " → 今週": " → this week", "4. 検索語：": "4. Queries: ", "3. で選んだページ・クリックの減少が大きい順": "for the page chosen in 3, largest click loss first",
+  "5. 月別の推移：CTRと指名検索": "5. Monthly trend: CTR and brand search",
+  "ページ状態の見方": "How to read page status",
+  "：↪ 移動＝別のURLへ転送（移動先のクリックが旧URLと同じ程度なら実質的な減少ではない）／✓ 登録済み＝ページはGoogleに正常に登録（順位・検索語・CTRを確認）／✗ 未登録・エラー＝Googleに表示されない技術的な問題の可能性。URL検査は毎週木曜、全週の上位40ページを確認（28日ごとに再確認）。": ": ↪ Moved = forwards to another URL (if the new URL gets about as many clicks, it is not a real loss) / ✓ Indexed = in Google normally (check ranking, queries, CTR) / ✗ Not indexed / error = possibly a technical problem. Every Thursday, the top 40 pages of every week are inspected (rechecked every 28 days).", "この週は前年のデータがないため、前週と比較しています。": "No data for the same week last year, so this week is compared with the previous week.", "適用": "Apply", "直近7日": "Last 7 days", "直近28日": "Last 28 days", "今月": "This month", "先月": "Last month", "今期（44期）": "This fiscal year (44期)",
+  "開始日": "Start date", "終了日": "End date", "月を選択": "Choose a month", "日付を選択": "Choose a date", "週を選択（その日を含む週）": "Choose a week (the week containing that day)",
+  "この期間のポイント": "Key points for this range", "364日前の同じ期間（同じ曜日）": "the same range 364 days earlier (same weekdays)", "直前の同じ日数比": "vs previous same-length period",
+  "日間）": " days)", "は Search Console のデータがないため比較できません（データは ": " cannot be compared: Search Console has no data for it (data starts ", " から）。「前週と比較」をお使いください。": "). Use “vs previous week”.",
+  "4. クリックが減ったページ": "4. Pages that lost clicks", "5. 検索語：": "5. Queries: ", "6. 出来事（直近4週）": "6. Events (last 4 weeks)",
+  "3. 月別の推移：CTRと指名検索": "3. Monthly trend: CTR and brand search", "Search Console の全期間（16か月）。* は途中までの月": "All Search Console history (16 months). * = month not yet complete",
+  "（月別）": " (monthly)", "指名以外の平均掲載順位": "Avg. position, non-brand", "（上ほど上位）": " (higher = better)", "1日あたりクリック数": "Clicks per day", "1日あたり表示回数": "Impressions per day",
+  "月別CTRの推移": "Monthly CTR", "1日あたりクリック数の推移": "Clicks per day by month", "1日あたり表示回数の推移": "Impressions per day by month",
+  "それ以外の平均掲載順位": "Avg. position, non-brand", "指名以外の平均掲載順位の推移（上ほど上位）": "Non-brand average position by month (higher = better)",
+  "読み方：「それ以外」の順位が良くなっているのにCTRとクリックが下がっている場合、検索結果での見え方（AI回答・広告など）の影響の可能性。指名検索の表示回数の減少は、ブランドへの需要の減少。1日あたりの値なので、日数の違う月どうしでも比べられます。": "How to read: if non-brand position improves while CTR and clicks fall, how results appear on Google (AI answers, ads…) may be the cause. Falling brand impressions mean less demand for the brand. Values are per day, so months of different length compare fairly.",
+  "表で見る": "Show as table", "日数": "Days", "前年同月比": "vs same month last year", "指名 クリック": "Brand clicks", "指名 表示回数": "Brand impressions", "指名 CTR": "Brand CTR",
+  "それ以外 クリック": "Non-brand clicks", "それ以外 表示回数": "Non-brand impressions", "それ以外 CTR": "Non-brand CTR", "それ以外 平均順位": "Non-brand avg. position",
+  "前年同月比は、前年の同じ月のデータがそろっている月だけ（Search Console は16か月分のため2026年8月以降）。": "Year-on-year only where the same month last year is complete (Search Console keeps 16 months, so from Aug 2026)."
+};
+const EN_PRE = [   // dates and counts first, before the dictionary sees the characters
+  [/移動先は(\d{4}\/\d+\/\d+)以前から表示/g, "New URL shown since before $1"], [/(\d{4}\/\d+\/\d+)以前から表示/g, "Shown since before $1"],
+  [/移動先の初表示：(\d{4}\/\d+\/\d+)の週/g, "New URL first shown: week of $1"], [/初めて表示：(\d{4}\/\d+\/\d+)の週/g, "First shown: week of $1"],
+  [/最後に表示：(\d{4}\/\d+\/\d+)の週/g, "Last shown: week of $1"], [/（(\d{4}\/\d+\/\d+)時点）/g, " (as of $1)"],
+  [/この週は表示あり・後に移動/g, "In Google that week, moved later"],
+  [/(\d{4})年(\d{1,2})月/g, (m, y, mo) => ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][Number(mo)] + " " + y],
+  [/（月）/g, " (Mon)"], [/（火）/g, " (Tue)"], [/（水）/g, " (Wed)"], [/（木）/g, " (Thu)"], [/（金）/g, " (Fri)"], [/（土）/g, " (Sat)"], [/（日）/g, " (Sun)"],
+  [/(\d+(?:\.\d+)?)位/g, "$1"], [/(\d+)件/g, "$1"], [/(\d+)\/(\d+)日/g, "$1/$2 days"], [/(\d+)日分/g, "$1 day(s)"], [/(\d+)週/g, "$1 week"]
+];
+const EN_POST = [  // Japanese punctuation left between translated phrases
+  [/〜/g, " – "], [/：/g, ": "], [/（/g, " ("], [/）/g, ")"], [/、/g, ", "], [/。/g, ". "], [/　/g, "  "], [/／/g, " / "], [/・/g, " · "], [/＝/g, " = "], [/  +/g, "  "]
+];
+// Single characters (日・週・月・比) only ever match a whole label, never inside longer text.
+const EN_KEYS = Object.keys(EN).filter((k) => k.length > 1).sort((a, b) => b.length - a.length);
+function tr(text) {
+  if (LANG !== "en" || !text || !/[぀-ヿ一-鿿（）：、。〜]/.test(text)) return text;
+  const t = text.trim();
+  if (EN[t] !== undefined) return text.replace(t, EN[t]);
+  let out = text;
+  const dict = () => { for (const k of EN_KEYS) if (out.includes(k)) out = out.split(k).join(EN[k]); };
+  dict();                                                   // whole sentences first (tooltips, notes)
+  for (const [rx, to] of EN_PRE) out = out.replace(rx, to); // then dates and counts
+  dict();                                                   // then what is left
+  for (const [rx, to] of EN_POST) out = out.replace(rx, to);
+  return out;
+}
+function translateDom(root) {
+  document.documentElement.lang = LANG;
+  if (LANG !== "en" || !root) return;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {acceptNode: (n) => n.parentElement && n.parentElement.closest("[data-raw],script,style") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT});
+  const nodes = []; while (walker.nextNode()) nodes.push(walker.currentNode);
+  for (const n of nodes) { const t = tr(n.nodeValue); if (t !== n.nodeValue) n.nodeValue = t; }
+  document.title = LANG === "en" ? "Mail-order SEO dashboard" : "通販 SEO ダッシュボード";
+  [root, ...root.querySelectorAll("[data-tip],[aria-label],[title]")].forEach((el) => {
+    if (el.closest("[data-raw]")) return;
+    for (const a of ["data-tip", "aria-label", "title"]) if (el.hasAttribute(a)) el.setAttribute(a, tr(el.getAttribute(a)));
+  });
+  root.querySelectorAll("option").forEach((o) => { o.textContent = tr(o.textContent); });
+}
+function setLang(l) {
+  LANG = l;
+  try { localStorage.setItem("seo-dash-lang", l); } catch (e) { /* not saved: fine */ }
+  document.getElementById("lang").textContent = l === "en" ? "日本語" : "English";
+  document.querySelector("nav.side").innerHTML = NAV_HTML;
+  translateDom(document.querySelector("nav.side"));
+  render();
+}
+
+// ───────── router ─────────
+let lastRoute = null;
+let pendingScroll = null;   // element id to scroll to after the next render (e.g. B's queries)
+async function render() {
+  closeDrawer();
+  const {route, p} = hashParams();
+  navOn(route);
+  try {
+    if (!META) META = await api("meta");
+    if (route === "a") await viewA(p);
+    else if (route === "b") await viewB(p);
+    else if (route === "c") await viewC(p);
+    else await viewTop();
+    translateDom($view);
+    translateDom($drawer);
+    if (pendingScroll && document.getElementById(pendingScroll)) {
+      document.getElementById(pendingScroll).scrollIntoView({behavior: "smooth", block: "start"});
+      const el = document.getElementById(pendingScroll); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1500);
+    } else if (route !== lastRoute) window.scrollTo(0, 0);
+    pendingScroll = null;
+    lastRoute = route;
+  } catch (e) {
+    $view.innerHTML = `<div class="panel err">表示できませんでした：${esc(e.message)}<br><button class="plain" onclick="location.reload()">再読み込み</button></div>`;
+  }
+}
+const NAV_HTML = document.querySelector("nav.side").innerHTML;
+document.getElementById("lang").onclick = () => setLang(LANG === "en" ? "ja" : "en");
+window.addEventListener("hashchange", render);
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$drawer.hidden) closeDrawer(); });
+if (location.search.includes("lang=en")) LANG = "en";   // for links and testing
+document.getElementById("lang").textContent = LANG === "en" ? "日本語" : "English";
+translateDom(document.querySelector("nav.side"));
+render();
+</script>
+</body>
+</html>
