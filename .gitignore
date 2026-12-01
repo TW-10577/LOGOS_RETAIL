@@ -17,3 +17,7 @@ __pycache__/
 # database backups (company-confidential data)
 backups/
 *.dump
+
+# login account file helpers
+webapp/auth.lock
+webapp/auth.tmp

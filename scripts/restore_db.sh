@@ -45,6 +45,8 @@ if [[ "$(docker exec "$C" psql -At -U retail -d postgres -c "SELECT 1 FROM pg_ro
 else
   echo "note: no dashboard_reader login on this server — run scripts/setup.sh to create it"
 fi
+# Dashboard login accounts (auth schema): re-grant to dashboard_auth.
+docker exec -i "$C" psql -q -v ON_ERROR_STOP=1 -U retail -d "$DB" < db/auth.sql 2>&1 | grep -v NOTICE || true
 
 # 4. Verify every table against the manifest.
 if [[ -f "$MANIFEST" ]]; then

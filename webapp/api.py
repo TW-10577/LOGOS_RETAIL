@@ -5,6 +5,8 @@ Reads ONLY the app.* functions of the database, logged in as the read-only user 
 (APP_DB_DSN in ../.env). Every figure is calculated in the database; this layer only passes it on.
 
     cd LOGOS_Retail_Department && webapp/run.sh            # http://127.0.0.1:8091
+
+Every page and API call needs a login (personal accounts, see auth.py; manage with webapp/users.py).
 """
 from __future__ import annotations
 
@@ -17,12 +19,98 @@ from pathlib import Path
 import psycopg2
 import psycopg2.extras
 import psycopg2.pool
-from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from pydantic import BaseModel
+
+import auth
 
 HERE = Path(__file__).resolve().parent
 POOL = psycopg2.pool.SimpleConnectionPool(1, 5, os.environ["APP_DB_DSN"])
 app = FastAPI(title="通販 SEO dashboard API", docs_url="/api/docs", openapi_url="/api/openapi.json")
+# Set COOKIE_SECURE=1 when the dashboard is served over https (the cookie is then never sent over plain http).
+COOKIE_SECURE = os.environ.get("COOKIE_SECURE", "0") == "1"
+
+
+# ───────────────────────── login ─────────────────────────
+# Everything needs a login except the login/signup page and the login/signup/logout calls.
+OPEN_PATHS = {"/login", "/signup", "/api/login", "/api/signup", "/api/logout"}
+
+
+@app.middleware("http")
+async def require_login(request: Request, call_next):
+    path = request.url.path
+    if path not in OPEN_PATHS:
+        user = auth.user_from_token(request.cookies.get(auth.COOKIE))
+        if not user:
+            if path.startswith("/api/"):
+                return JSONResponse({"detail": "login required"}, status_code=401)
+            return RedirectResponse("/login", status_code=303)
+        request.state.user = user
+    return await call_next(request)
+
+
+class LoginBody(BaseModel):
+    email: str = ""
+    password: str = ""
+
+
+@app.get("/login")
+@app.get("/signup")
+def login_page(request: Request):
+    """One page with Login / Signup tabs; the path picks the tab."""
+    if auth.user_from_token(request.cookies.get(auth.COOKIE)):
+        return RedirectResponse("/", status_code=303)
+    return FileResponse(HERE / "static" / "login.html", headers={"Cache-Control": "no-store"})
+
+
+def _session(resp: JSONResponse, user: str) -> JSONResponse:
+    resp.set_cookie(auth.COOKIE, auth.make_token(user), max_age=int(auth.SESSION_HOURS * 3600),
+                    httponly=True, samesite="strict", secure=COOKIE_SECURE, path="/")
+    return resp
+
+
+@app.post("/api/signup")
+def signup(body: LoginBody, request: Request):
+    """Open signup: any valid email address. No session is set: the user logs in afterwards (decided 2026-12-01)."""
+    ip = request.client.host if request.client else "?"
+    wait = auth.signup_allowed(ip)
+    if wait:
+        return JSONResponse({"detail": "too_many_signups", "retry_after": wait}, status_code=429,
+                            headers={"Retry-After": str(wait)})
+    result = auth.create_user(body.email, body.password)
+    if result != "ok":
+        return JSONResponse({"detail": result, "min_password": auth.MIN_PASSWORD},
+                            status_code=409 if result == "exists" else 400)
+    auth.record_signup(ip)
+    return JSONResponse({"user": body.email.strip().lower()}, status_code=201)
+
+
+@app.post("/api/login")
+def login(body: LoginBody, request: Request):
+    ip = request.client.host if request.client else "?"
+    wait = auth.locked_for(ip, body.email)
+    if wait:
+        return JSONResponse({"detail": "locked", "retry_after": wait}, status_code=429,
+                            headers={"Retry-After": str(wait)})
+    user = auth.check_login(body.email, body.password)
+    if not user:
+        auth.record_fail(ip, body.email)
+        return JSONResponse({"detail": "invalid"}, status_code=401)
+    auth.clear_fails(ip, body.email)
+    return _session(JSONResponse({"user": user}), user)
+
+
+@app.post("/api/logout")
+def logout():
+    resp = JSONResponse({"ok": True})
+    resp.delete_cookie(auth.COOKIE, path="/")
+    return resp
+
+
+@app.get("/api/me")
+def me(request: Request):
+    return {"user": request.state.user}
 
 
 def _json(v):

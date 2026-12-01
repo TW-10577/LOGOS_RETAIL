@@ -34,6 +34,14 @@ if [[ "$(psql_ -Atc "SELECT 1 FROM pg_roles WHERE rolname = 'dashboard_reader'")
   echo "created role dashboard_reader (APP_DB_DSN in .env)"
 fi
 psql_ < db/app.sql
+# Login accounts for the website (auth schema); its own login, AUTH_DB_DSN in .env.
+if [[ "$(psql_ -Atc "SELECT 1 FROM pg_roles WHERE rolname = 'dashboard_auth'")" != "1" ]]; then
+  apw=$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')
+  psql_ -c "CREATE ROLE dashboard_auth LOGIN PASSWORD '$apw' NOSUPERUSER NOCREATEDB NOCREATEROLE"
+  printf 'AUTH_DB_DSN=postgresql://dashboard_auth:%s@127.0.0.1:15435/retail_dashboard\n' "$apw" >> .env
+  echo "created role dashboard_auth (AUTH_DB_DSN in .env)"
+fi
+psql_ < db/auth.sql
 set -a; source .env; set +a
 .venv/bin/python load_reference.py
 echo "tables: $(psql_ -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema IN ('meta','dim','src','mart','rule')")"

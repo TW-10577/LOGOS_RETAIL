@@ -121,6 +121,37 @@ Weekly job (Search Console's last week is complete by Thursday):
 0 13 * * 4 "<repo>/scripts/run.sh" inspect-pages --all-weeks --limit 40 --skip-days 28 >> "<repo>/cron.log" 2>&1
 ```
 
+## Dashboard login and signup
+
+`webapp/run.sh` serves the dashboard on http://127.0.0.1:8091. Every page and API call (including
+`/api/docs`) needs a login; without one, pages go to `/login` and API calls return 401.
+
+- **Sign up** at `/signup` (or the 新規登録 / Sign up tab): any valid email address + a password of at least
+  8 characters; after signing up you are taken back to the Log in tab and log in with the new account (open signup, decided 2026-12-01).
+  Emails are not verified (no mail server), so anyone who can reach the site can create an account.
+  At most 10 signups per address per hour.
+- **Log in** at `/login` with email + password (email not case-sensitive). There is no "forgot password";
+  an admin resets it with `users.py passwd`.
+
+Admin commands (work while the server runs, no restart; they read `AUTH_DB_DSN` from `.env`):
+
+```bash
+.venv/bin/python webapp/users.py list                # all accounts, and whether made by signup or admin
+.venv/bin/python webapp/users.py add <email>         # asks for the password (min. 8 characters)
+.venv/bin/python webapp/users.py passwd <email>      # new password; ends that user's open sessions
+.venv/bin/python webapp/users.py remove <email>      # deletes the login; ends its sessions
+.venv/bin/python webapp/users.py logout-all          # everyone has to log in again
+```
+
+- Accounts are stored in PostgreSQL, schema `auth` (`db/auth.sql`): table `auth.app_user` (email, scrypt
+  password hash, session version, signup/admin, created/changed) and `auth.setting` (the cookie-signing secret).
+  The website reaches them through its own login `dashboard_auth` (`AUTH_DB_DSN` in `.env`, created by
+  `setup.sh`), which can use only those two tables; `dashboard_reader` cannot see the `auth` schema.
+  Accounts are included in database backups (hashes only); `restore_db.sh` re-applies the grants.
+- A session lasts 12 hours (`SESSION_HOURS` in `.env` to change it). The cookie is signed, HttpOnly,
+  SameSite=strict; set `COOKIE_SECURE=1` when serving over https.
+- 5 wrong passwords for one email address from one address within 10 minutes lock it for the rest of those 10 minutes.
+
 ## The read layer for the dashboard (`app` schema)
 
 The frontend / API reads **only** `app.*` functions, logging in as `dashboard_reader`
