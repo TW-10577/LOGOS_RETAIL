@@ -657,6 +657,59 @@ body.busy #view{opacity:.55;transition-delay:.12s;pointer-events:none}
 body.busy::before{content:"";position:fixed;top:0;left:0;right:0;height:2px;z-index:60;background:linear-gradient(90deg,transparent 0%,var(--pill-on) 50%,transparent 100%);background-size:50% 100%;background-repeat:no-repeat;animation:busybar 1s ease-in-out infinite}
 @keyframes busybar{from{background-position:-50% 0}to{background-position:150% 0}}
 @media (prefers-reduced-motion: reduce){body.busy::before{animation:none;background:var(--pill-on);opacity:.6}}
+
+/* ───────── charts: forecast bullets, channel bullets, page diverging bars, rank dumbbells ───────── */
+.fc{display:flex;flex-direction:column;gap:22px}
+.fc-row{display:grid;grid-template-columns:110px minmax(0,1fr) 120px;align-items:center;gap:6px 18px}
+.fc-lab,.bul-lab{font-size:14px;font-weight:500;color:var(--ink)}
+.fc-track,.bul-track{position:relative;height:14px;border-radius:7px;background:var(--soft)}
+.fc-land{position:absolute;left:0;top:0;bottom:0;border-radius:7px;background:var(--c-main);opacity:.22}
+.fc-act{position:absolute;left:0;top:0;bottom:0;border-radius:7px;background:var(--c-main)}
+.fc-tick{position:absolute;top:-5px;bottom:-5px;width:2px;margin-left:-1px;border-radius:1px}
+.fc-tick.today{background:var(--ink-2)} .fc-tick.goal{background:var(--c-target);width:3px}
+.fc-val{text-align:right;font-family:var(--serif);font-size:20px;white-space:nowrap}
+.fc-sub{grid-column:2 / 4;font-size:12.5px;color:var(--sub);font-variant-numeric:tabular-nums}
+.chart-key{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:16px;font-size:12.5px;color:var(--sub)}
+.chart-key span{display:inline-flex;align-items:center;gap:6px}
+.chart-key i{display:inline-block;width:14px;height:8px;border-radius:4px}
+.k-act{background:var(--c-main)} .k-land{background:var(--c-main);opacity:.22} .k-today{width:2px!important;height:12px!important;background:var(--ink-2)} .k-goal{width:3px!important;height:12px!important;background:var(--c-target)}
+.bul{display:flex;flex-direction:column;gap:14px}
+.bul-row{display:grid;grid-template-columns:110px minmax(0,1fr) 210px;align-items:center;gap:18px}
+.bul-track{height:12px;border-radius:6px}
+.bul-bar{position:absolute;left:0;top:0;bottom:0;border-radius:6px}
+.bul-bar.good{background:var(--ok-ink)} .bul-bar.mid{background:var(--amber-ink)} .bul-bar.bad{background:var(--red-ink)} .bul-bar.hold{background:var(--c-gray)}
+.bul-tick{position:absolute;top:-5px;bottom:-5px;width:2px;margin-left:-1px;background:var(--ink);border-radius:1px}
+.bul-val{display:flex;align-items:center;justify-content:flex-end;gap:8px;white-space:nowrap}
+.bul-val b{font-family:var(--serif);font-weight:400;font-size:18px}
+.bul-n{min-width:84px;text-align:right;color:var(--sub);font-size:13px;font-variant-numeric:tabular-nums}
+.dv{display:flex;flex-direction:column;gap:6px;margin:4px 0 18px;padding:14px 16px;border:1px solid var(--line-2);border-radius:12px}
+.dv-row,.db-row{display:grid;grid-template-columns:minmax(120px,260px) minmax(0,1fr) 90px;align-items:center;gap:14px}
+.dv-lab,.db-lab{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;text-align:left}
+.dv-track{position:relative;height:16px}
+.dv-axis{position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--line)}
+.dv-bar{position:absolute;top:2px;bottom:2px;border-radius:3px}
+.dv-bar.neg{background:var(--red-ink);opacity:.85} .dv-bar.pos{background:var(--ok-ink);opacity:.85}
+.dv-val{text-align:right;font-family:var(--serif);font-size:15px;font-variant-numeric:tabular-nums}
+.db{display:flex;flex-direction:column;gap:4px}
+.db-row{grid-template-columns:minmax(120px,220px) minmax(0,1fr) 120px;min-height:30px}
+.db-track{position:relative;height:16px;margin:0 8px}
+.db-track::before{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:var(--line-2)}
+.db-line{position:absolute;top:50%;height:3px;margin-top:-1.5px;border-radius:2px}
+.db-line.up{background:var(--ok-ink)} .db-line.down{background:var(--red-ink)} .db-line.flat{background:var(--c-gray)}
+.db-dot{position:absolute;top:50%;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%}
+.db-dot.prev{background:var(--panel);border:2px solid var(--c-gray)}
+.db-dot.cur.up{background:var(--ok-ink)} .db-dot.cur.down{background:var(--red-ink)} .db-dot.cur.flat{background:var(--c-gray)}
+.db-val{text-align:right;font-size:13px;color:var(--sub);white-space:nowrap;font-variant-numeric:tabular-nums}
+.db-val b{font-family:var(--serif);font-weight:400;font-size:16px;color:var(--ink)}
+.db-axis{min-height:20px}
+.db-axis .db-track::before{display:none}
+.db-t{position:absolute;top:0;transform:translateX(-50%);font-size:11px;color:var(--sub)}
+@media (max-width:860px){
+  .fc-row{grid-template-columns:1fr auto}.fc-track{grid-column:1 / 3;grid-row:2}.fc-sub{grid-column:1 / 3}
+  .bul-row{grid-template-columns:80px minmax(0,1fr)}.bul-val{grid-column:1 / 3;justify-content:flex-start}
+  .dv-row,.db-row{grid-template-columns:minmax(0,1fr) 80px}.dv-track,.db-track{grid-column:1 / 3;grid-row:2}
+}
+.fc-sub{display:flex;flex-wrap:wrap;gap:2px 18px}.fc-sub b{font-weight:600;color:var(--ink)}
 </style>
 </head>
 <body>
@@ -710,6 +763,64 @@ const wd = (s) => WD[new Date(s + "T00:00:00Z").getUTCDay()];
 const lastOfMonth = (s) => addDays(addMonths(s, 1), -1);
 const ym = (s) => `${s.slice(0, 4)}年${Number(s.slice(5, 7))}月`;
 const weekLabel = (w) => `${md(w)}（月）〜${md(addDays(w, 6))}（日）`;
+// ───────── small charts (HTML/SVG, colours from the theme variables) ─────────
+const MARK_CLS = {"〇": "good", "△": "mid", "×": "bad", "⚠": "hold"};
+const pctW = (v, max) => Math.max(0, Math.min(100, (Number(v) || 0) / max * 100)).toFixed(2) + "%";
+// Top: month-end forecast bullet bars — actual so far, forecast, target-to-date tick, month-target tick.
+function forecastChart(fc) {
+  const rows = ["ALL", "Organic"].map((c) => fc.find((r) => r.channel_class === c)).filter((r) => r && has(r.month_target));
+  if (!rows.length) return "";
+  return `<section class="panel"><div class="panel-h"><h2>今月の着地見込み（ペース）</h2><span class="src">${md(META.defaults.asof)}時点（進捗確認）</span></div>
+    <div class="fc">${rows.map((r) => {
+      const max = Math.max(r.month_target, r.landing || 0, r.actual_to_date || 0) * 1.06;
+      return `<div class="fc-row"><div class="fc-lab">${esc(CH_SHORT[r.channel_class])}</div>
+        <div class="fc-track" role="img" aria-label="${esc(CH_SHORT[r.channel_class])} ${pct(r.landing_vs_target)}">
+          <span class="fc-land" style="width:${pctW(r.landing, max)}"></span><span class="fc-act" style="width:${pctW(r.actual_to_date, max)}"></span>
+          <span class="fc-tick today" style="left:${pctW(r.target_to_date, max)}" title="今日までの目標 ${n0(r.target_to_date)}"></span>
+          <span class="fc-tick goal" style="left:${pctW(r.month_target, max)}" title="月目標 ${n0(r.month_target)}"></span></div>
+        <div class="fc-val">${pct(r.landing_vs_target)} ${badge(r.mark)}</div>
+        <div class="fc-sub"><span>実績 <b>${n0(r.actual_to_date)}</b></span><span>今日までの目標 ${n0(r.target_to_date)}</span><span>着地見込み ${n0(r.landing)}</span><span>月目標 ${n0(r.month_target)}</span></div></div>`; }).join("")}</div>
+    <div class="chart-key"><span><i class="k-act"></i>実績</span><span><i class="k-land"></i>着地見込み</span><span><i class="k-today"></i>今日までの目標</span><span><i class="k-goal"></i>月目標</span></div></section>`;
+}
+// A: channel bullet chart — achievement vs target per channel, 100% tick, bar coloured by 〇△×.
+function channelBullet(rows) {
+  const list = rows.filter((r) => has(r.ach_sessions));
+  if (!list.length) return "";
+  const max = Math.max(1.2, ...list.filter((r) => r.mark_sessions !== "⚠").map((r) => Number(r.ach_sessions) || 0)) * 1.04;   // ⚠ (on hold) does not set the scale; its bar runs to the edge
+  return `<section class="panel"><div class="panel-h"><h2>チャネル別の目標対比（セッション）</h2><span class="src">縦線＝目標（100%）</span></div>
+    <div class="bul">${list.map((r) => `<div class="bul-row"><div class="bul-lab">${esc(CH_SHORT[r.channel_class])}</div>
+      <div class="bul-track" role="img" aria-label="${esc(CH_SHORT[r.channel_class])} ${pct(r.ach_sessions)}"><span class="bul-bar ${MARK_CLS[r.mark_sessions] || "hold"}" style="width:${pctW(r.ach_sessions, max)}"></span><span class="bul-tick" style="left:${pctW(1, max)}"></span></div>
+      <div class="bul-val"><b>${pct(r.ach_sessions)}</b> ${badge(r.mark_sessions)}<span class="bul-n">${n0(r.sessions)}</span></div></div>`).join("")}</div></section>`;
+}
+// B: diverging bar of click change for the top pages (click a name → its queries in 4.).
+function pageChangeChart(pages) {
+  const list = pages.filter((g) => has(g.click_change)).slice(0, 10);
+  if (!list.length) return "";
+  const max = Math.max(1, ...list.map((g) => Math.abs(g.click_change)));
+  return `<div class="dv" aria-label="クリック増減（上位10ページ）">${list.map((g) => {
+      const w = (Math.abs(g.click_change) / max * 50).toFixed(2) + "%", neg = g.click_change < 0;
+      return `<div class="dv-row"><button class="link dv-lab" data-raw data-page="${esc(g.page)}" title="${esc(g.path)}">${esc(g.path)}</button>
+        <div class="dv-track"><span class="dv-axis"></span><span class="dv-bar ${neg ? "neg" : "pos"}" style="${neg ? "right:50%" : "left:50%"};width:${w}"></span></div>
+        <div class="dv-val ${neg ? "down" : "up"}">${sgnN(g.click_change)}</div></div>`; }).join("")}</div>`;
+}
+// C: rank dumbbell — previous → current average position (1 = top, on the left).
+function rankDumbbell(rows, grain) {
+  const list = rows.filter((r) => has(r.avg_position));
+  if (!list.length) return "";
+  const hi = Math.max(10, ...list.map((r) => Math.max(Number(r.avg_position) || 0, Number(r.prev_position) || 0)));
+  const max = Math.ceil(hi / 5) * 5, X = (v) => ((Number(v) - 1) / (max - 1) * 100).toFixed(2) + "%";
+  const ticks = [1, ...[5, 10, 20, 30, 50, 100].filter((t) => t < max), max];
+  return `<section class="panel"><div class="panel-h"><h2>順位の変化（${grain === "week" ? "前週" : "前月"} → 今回）</h2><span class="src">左ほど上位・〇＝${grain === "week" ? "前週" : "前月"}　●＝今回</span></div>
+    <div class="db">${list.map((r) => {
+      const a = has(r.prev_position) ? r.prev_position : r.avg_position, b = r.avg_position, cls = r.movement === "up" ? "up" : r.movement === "down" ? "down" : "flat";
+      const l = Math.min(a, b), w = Math.abs(a - b);
+      return `<div class="db-row"><button class="link db-lab" data-raw data-kw="${r.keyword_id}">${esc(r.keyword)}</button>
+        <div class="db-track"><span class="db-line ${cls}" style="left:${X(l)};width:${(w / (max - 1) * 100).toFixed(2)}%"></span>
+          ${has(r.prev_position) ? `<span class="db-dot prev" style="left:${X(a)}" title="${pos(a)}"></span>` : ""}<span class="db-dot cur ${cls}" style="left:${X(b)}" title="${pos(b)}"></span></div>
+        <div class="db-val">${pos(r.prev_position)} → <b>${pos(b)}</b></div></div>`; }).join("")}
+      <div class="db-row db-axis"><span></span><div class="db-track">${ticks.map((t) => `<span class="db-t" style="left:${X(t)}">${t}</span>`).join("")}</div><span></span></div></div></section>`;
+}
+
 function badge(m) {
   if (!m) return "";
   const cls = {"〇": "m-good", "△": "m-mid", "×": "m-bad", "⚠": "m-hold"}[m] || "m-hold";
@@ -843,6 +954,7 @@ async function viewTop() {
       <div class="note" style="margin-top:6px">${md(d.c_week)}週・Search Console平均掲載順位。±${esc(setting("keyword_flat_range"))}位未満は横ばい。</div>
     </a>
   </div>
+  ${forecastChart(fc)}
   <div class="note">〇 100%以上　△ 90%以上100%未満　× 90%未満（日次目標＝月次目標÷当月日数）。⚠＝目標の区分を確認中のため判定保留。週は月曜〜日曜。</div>`;
 }
 
@@ -918,6 +1030,7 @@ async function viewA(p) {
   <section class="summary"><h2>${grain === "week" ? "この週" : grain === "day" ? "この日" : grain === "month" ? "この月" : "この期間"}のポイント</h2><ul>${points.map((x) => `<li>${x}</li>`).join("")}</ul></section>
   <div class="group-h">全体</div><div class="grid g3">${cards(all, false)}</div>
   <div class="group-h">オーガニック（自然検索）</div><div class="grid g3">${cards(org, true)}</div>
+  ${channelBullet(rows)}
   <section class="panel"><div class="panel-h"><h2>チャネル別（日次シートと同じ並び）</h2><span class="src">昨年＝${lyNote}。<b>× や △ をクリック</b>すると右側に要因のサマリー</span></div>
     <div class="tablebox"><table><thead><tr><th class="l">チャネル</th><th>セッション</th><th>${T("目標対比")}</th><th>${T("昨年対比")}</th><th>${prevLab}</th><th>${T("CV")}</th><th>${T("目標対比")}</th><th>${T("昨年対比")}</th><th>${T("構成比", "構成比（セッション）")}</th><th>構成比（CV）</th></tr></thead><tbody>
     ${rows.map((r) => `<tr class="${r.channel_class === "Organic" ? "focus" : ""}"><th class="l">${esc(CH[r.channel_class])}</th><td>${n0(r.sessions)}</td><td>${r.target_sessions ? xCell(r, r.mark_sessions, r.ach_sessions) : "—"}</td><td>${pct(r.yoy_sessions)}</td><td>${sgn(r.wow_sessions)}</td>
@@ -1087,6 +1200,7 @@ async function viewB(p) {
     <div class="note" style="margin-top:6px">${has(bB.unattributed_clicks_cur) && cur.clicks ? `Googleが検索語を非公開にしているクリック ${n0(bB.unattributed_clicks_cur)}（全体の ${pct(bB.unattributed_clicks_cur / cur.clicks)}）はどちらにも含まれません。` : ""}</div></section>
   <section class="panel"><div class="panel-h"><h2>3. クリックが減ったページ（減少数の大きい順）</h2>
       <div class="seg" role="group" aria-label="絞り込み">${filters.map(([k, l]) => `<button data-filter="${k}" class="${k === filter ? "on" : ""}">${l}</button>`).join("")}</div></div>
+    ${pageChangeChart(pages)}
     <div class="scrollbox rows7p"><table class="sticky"><thead><tr><th class="l">ページ（名前をクリック → 下の4. に検索語／↗ → サイトを開く）</th><th>クリック<br>${cmpLab} → 今週</th><th>増減</th><th>${T("平均掲載順位", "平均順位")}<br>${cmpLab} → 今週</th><th>${T("自然検索の流入", "GA4 自然検索")}<br>${cmpLab} → 今週</th><th class="l">${T("ページ状態")}</th></tr></thead><tbody>
     ${pages.map((g) => `<tr class="${g.page === sel ? "sel" : ""}"><th class="l pagecell"><button class="link" data-raw data-page="${esc(g.page)}" title="下の4. に検索語を表示">${esc(g.path)}</button> ${extLink(g.page)}${g.areas ? `<div class="note">${esc(g.areas)}</div>` : ""}</th>
       <td>${n0(g.clicks_cmp)} → ${n0(g.clicks_cur)}</td><td class="down">${sgnN(g.click_change)}</td><td>${pos(g.pos_cmp)} → ${pos(g.pos_cur)}</td>
@@ -1196,6 +1310,7 @@ async function viewC(p) {
       <td>${has(r.rank_self) ? Number(r.rank_self).toFixed(1) : '<span class="muted">—</span>'}</td><td>${has(r.rank_mouse) ? Number(r.rank_mouse).toFixed(1) : '<span class="muted">—</span>'}</td><td>${tgt(r)}</td></tr>`).join("") || '<tr><td class="l" colspan="10">該当するキーワードはありません</td></tr>'}
     </tbody></table></div>
     <div class="note" style="margin-top:6px">±${esc(setting("keyword_flat_range"))}位未満は横ばい。定点・マウス 定点は ${rankLast ? md(rankLast) : "—"} まで（以降は確認中）。目標順位はDIYピックアップの15語のみ。</div></section>
+  ${rankDumbbell(rows, grain)}
   <section class="panel"><div class="panel-h"><h2>順位の推移：<span data-raw>${esc(kw.keyword || "—")}</span></h2><span class="src">${grain === "week" ? "週次・直近26週" : "月次・2022年11月〜"}／上ほど上位</span></div>
     ${lineChart([
       {label: "GSC順位", color: "var(--c-main)", values: trend.map((t) => ({x: t.period_start, y: t.avg_position}))},
@@ -1221,6 +1336,11 @@ async function viewC(p) {
 let LANG = "ja";
 try { LANG = localStorage.getItem("seo-dash-lang") === "en" ? "en" : "ja"; } catch (e) { /* storage blocked: Japanese */ }
 const EN = {
+  // charts
+  "今月の着地見込み（ペース）": "This month's forecast (pace)", "今日までの目標": "Target to date", "実績": "Actual",
+  "チャネル別の目標対比（セッション）": "Sessions vs target by channel", "縦線＝目標（100%）": "Line = target (100%)",
+  "クリック増減（上位10ページ）": "Click change (top 10 pages)", "順位の変化（": "Rank change (", "前週 → 今回）": "previous week → now)", "前月 → 今回）": "previous month → now)",
+  "左ほど上位・〇＝": "Left = higher rank · ○ = ", "　●＝今回": "　● = now",
   // navigation, titles
   "今週の状況": "This week", "目標・昨年との比較": "vs target and last year",
   "自然検索が減った原因": "Why organic search fell", "注力キーワードの順位": "Target keyword ranks",
