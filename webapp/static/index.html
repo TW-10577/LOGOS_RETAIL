@@ -844,6 +844,23 @@ td.ytd,th.ytd{border-left:1px solid var(--line)}
 }
 @media (prefers-reduced-motion: reduce){.robot,.robot-eyes,.robot-light{animation:none!important}}
 .cbubble.ai code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--soft);border:1px solid var(--line);border-radius:5px;padding:0 4px}
+
+/* ───────── chart tooltips (shared card; line charts get a guide line and highlighted points) ───────── */
+.ctip{position:fixed;z-index:70;pointer-events:none;min-width:150px;max-width:300px;padding:9px 12px 8px;border-radius:12px;background:var(--panel);color:var(--ink);border:1px solid var(--line);box-shadow:0 12px 32px rgba(1,25,118,.16),0 2px 6px rgba(1,25,118,.08);font-family:var(--sans);font-size:12.5px;line-height:1.45}
+.ctip[hidden]{display:none}
+.ctip-t{font-weight:600;font-size:12.5px;margin-bottom:5px;color:var(--hi);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctip-r{display:grid;grid-template-columns:12px minmax(0,1fr) auto;align-items:center;gap:7px;padding:1px 0}
+.ctip-r i{display:block;width:12px;height:3px;border-radius:2px}.ctip-r i.none{visibility:hidden}
+.ctip-r span{color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctip-r b{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+svg.lc{touch-action:pan-y}
+svg.lc .lc-hit{fill:transparent;cursor:crosshair}
+svg.lc .lc-x{stroke:var(--sub);stroke-width:1;stroke-dasharray:3 3;opacity:0;pointer-events:none}
+svg.lc .lc-dot{opacity:0;stroke:var(--panel);stroke-width:2;pointer-events:none}
+svg.lc.on .lc-x,svg.lc.on .lc-dot{opacity:1}
+[data-ctip]{cursor:default}
+.fc-row:hover .fc-track,.dv-row:hover .dv-track,.db-row:hover .db-track,.mtrack:hover{filter:brightness(1.06)}
+.dv-row:hover,.db-row:hover{background:var(--blue-bg);border-radius:6px}
 </style>
 </head>
 <body>
@@ -951,7 +968,7 @@ function forecastChart(fc) {
   return `<section class="panel"><div class="panel-h"><h2>今月の着地見込み（ペース）</h2><span class="src">${md(META.defaults.asof)}時点（進捗確認）</span></div>
     <div class="fc">${rows.map((r) => {
       const max = Math.max(r.month_target, r.landing || 0, r.actual_to_date || 0) * 1.06;
-      return `<div class="fc-row"><div class="fc-lab">${esc(CH_SHORT[r.channel_class])}</div>
+      return `<div class="fc-row" data-ctip="${ctip(CH_SHORT[r.channel_class] + (LANG === "en" ? " (as of " + md(META.defaults.asof) + ")" : "（" + md(META.defaults.asof) + "時点）"), [["実績", n0(r.actual_to_date), "var(--c-main)"], ["今日までの目標", n0(r.target_to_date), "var(--ink-2)"], ["着地見込み", n0(r.landing), "var(--c-main)", true], ["月目標", n0(r.month_target), "var(--c-target)"], ["着地見込み ÷ 月目標", pct(r.landing_vs_target) + " " + (r.mark || "")]])}"><div class="fc-lab">${esc(CH_SHORT[r.channel_class])}</div>
         <div class="fc-track" role="img" aria-label="${esc(CH_SHORT[r.channel_class])} ${pct(r.landing_vs_target)}">
           <span class="fc-land" style="width:${pctW(r.landing, max)}"></span><span class="fc-act" style="width:${pctW(r.actual_to_date, max)}"></span>
           <span class="fc-tick today" style="left:${pctW(r.target_to_date, max)}" title="今日までの目標 ${n0(r.target_to_date)}"></span>
@@ -964,7 +981,7 @@ function forecastChart(fc) {
 // A: a small target bar for the channel table (vertical line = 100%). ⚠ (on hold) does not set the scale.
 function achBar(r, max) {
   if (!has(r.ach_sessions)) return "";
-  return `<span class="mtrack" role="img" aria-label="${esc(CH_SHORT[r.channel_class])} ${pct(r.ach_sessions)}"><span class="bul-bar ${MARK_CLS[r.mark_sessions] || "hold"}" style="width:${pctW(r.ach_sessions, max)}"></span><span class="bul-tick" style="left:${pctW(1, max)}"></span></span>`;
+  return `<span class="mtrack" data-ctip="${ctip(CH_SHORT[r.channel_class], [["セッション", n0(r.sessions), "var(--c-main)"], ["目標", n0(r.target_sessions), "var(--ink)"], ["目標対比", pct(r.ach_sessions) + " " + (r.mark_sessions || "")]])}" role="img" aria-label="${esc(CH_SHORT[r.channel_class])} ${pct(r.ach_sessions)}"><span class="bul-bar ${MARK_CLS[r.mark_sessions] || "hold"}" style="width:${pctW(r.ach_sessions, max)}"></span><span class="bul-tick" style="left:${pctW(1, max)}"></span></span>`;
 }
 // B: diverging bar of click change for the top pages (click a name → its queries in 4.).
 function pageChangeChart(pages) {
@@ -973,7 +990,7 @@ function pageChangeChart(pages) {
   const max = Math.max(1, ...list.map((g) => Math.abs(g.click_change)));
   return `<div class="dv" aria-label="クリック増減（上位10ページ）">${list.map((g) => {
       const w = (Math.abs(g.click_change) / max * 50).toFixed(2) + "%", neg = g.click_change < 0;
-      return `<div class="dv-row"><button class="link dv-lab" data-raw data-page="${esc(g.page)}" title="${esc(g.path)}">${esc(g.path)}</button>
+      return `<div class="dv-row" data-ctip="${ctip(g.path, [["前の期間", n0(g.clicks_cmp)], ["今週", n0(g.clicks_cur)], ["増減", sgnN(g.click_change), neg ? "var(--red-ink)" : "var(--ok-ink)"], ["表示回数", n0(g.impr_cmp) + " → " + n0(g.impr_cur)], ["平均掲載順位", pos(g.pos_cmp) + " → " + pos(g.pos_cur)]])}"><button class="link dv-lab" data-raw data-page="${esc(g.page)}" title="${esc(g.path)}">${esc(g.path)}</button>
         <div class="dv-track"><span class="dv-axis"></span><span class="dv-bar ${neg ? "neg" : "pos"}" style="${neg ? "right:50%" : "left:50%"};width:${w}"></span></div>
         <div class="dv-val ${neg ? "down" : "up"}">${sgnN(g.click_change)}</div></div>`; }).join("")}</div>`;
 }
@@ -988,7 +1005,7 @@ function rankDumbbell(rows, grain) {
     <div class="db">${list.map((r) => {
       const a = has(r.prev_position) ? r.prev_position : r.avg_position, b = r.avg_position, cls = r.movement === "up" ? "up" : r.movement === "down" ? "down" : "flat";
       const l = Math.min(a, b), w = Math.abs(a - b);
-      return `<div class="db-row"><button class="link db-lab" data-raw data-kw="${r.keyword_id}">${esc(r.keyword)}</button>
+      return `<div class="db-row" data-ctip="${ctip(r.keyword, [[grain === "week" ? "前週" : "前月", pos(r.prev_position), "var(--c-gray)"], ["今回", pos(b), cls === "up" ? "var(--ok-ink)" : cls === "down" ? "var(--red-ink)" : "var(--c-gray)"], ["変化", has(r.change) ? String(r.change) : "—"], ["クリック数", n0(r.clicks)], ["表示回数", n0(r.impressions)], ["CTR", pct(r.ctr)]])}"><button class="link db-lab" data-raw data-kw="${r.keyword_id}">${esc(r.keyword)}</button>
         <div class="db-track"><span class="db-line ${cls}" style="left:${X(l)};width:${(w / (max - 1) * 100).toFixed(2)}%"></span>
           ${has(r.prev_position) ? `<span class="db-dot prev" style="left:${X(a)}" title="${pos(a)}"></span>` : ""}<span class="db-dot cur ${cls}" style="left:${X(b)}" title="${pos(b)}"></span></div>
         <div class="db-val">${pos(r.prev_position)} → <b>${pos(b)}</b></div></div>`; }).join("")}
@@ -1086,6 +1103,82 @@ function periodNav(prev, label, next, latest, isLatest) {
 }
 
 // Line chart as inline SVG. series: [{label, color, dash, values:[{x, y}]}]; invert = rank (1 at top).
+// ───────── chart tooltips: one card for every chart (line charts via lineChart(), bars via data-ctip) ─────────
+const LC = new Map(); let LC_SEQ = 0;   // line-chart data by id, kept for the hover layer (cleared on each render)
+const WD_EN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const isDay = (x) => /^\d{4}-\d{2}-\d{2}$/.test(x);
+function tipDate(x, xfmt) {   // a day: 2026/11/23 (月); anything else: the axis label
+  if (!isDay(x)) return xfmt ? xfmt(x) : String(x);
+  const w = new Date(x + "T00:00:00Z").getUTCDay();
+  return `${x.replace(/-0?/g, "/").replace(/^(\d{4})\//, "$1/")} (${LANG === "en" ? WD_EN[w] : WD[w]})`;
+}
+const tipYm = (x) => LANG === "en" ? `${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][Number(x.slice(5, 7)) - 1]} ${x.slice(0, 4)}` : ym(x);
+const tipWeek = (x) => LANG === "en" ? `Week of ${tipDate(x)}` : `${tipDate(x)} の週`;
+const tipMonth = (rows) => (m) => { const r = rows.find((z) => z.month_start === m); return tipYm(m) + (r && r.days < r.days_in_month ? (LANG === "en" ? ` (${r.days} of ${r.days_in_month} days)` : `（${r.days}/${r.days_in_month}日）`) : ""); };
+const tipPos = (v) => v.toFixed(2) + (LANG === "en" ? "" : "位");
+// data-ctip for HTML charts: title + rows [label, value, colour?, dashed?]
+const ctip = (title, rows) => esc(JSON.stringify({t: title, r: rows}));
+const $tip = Object.assign(document.createElement("div"), {id: "ctip", className: "ctip", role: "status"});
+$tip.setAttribute("aria-live", "polite"); $tip.hidden = true; document.body.appendChild($tip);
+let tipPinned = false, tipSvg = null;
+function tipShow(title, rows, cx, cy) {
+  $tip.innerHTML = `<div class="ctip-t">${esc(tr(String(title)))}</div>` + rows.map(([l, v, c, dash]) =>
+    `<div class="ctip-r">${c ? `<i style="${dash ? "border-top:2px dashed " + c + ";height:0;background:none" : "background:" + c}"></i>` : '<i class="none"></i>'}<span>${esc(tr(String(l)))}</span><b>${esc(String(v))}</b></div>`).join("");
+  $tip.hidden = false;
+  const r = $tip.getBoundingClientRect(), gap = 14;
+  let x = cx + gap, y = cy - r.height - gap;
+  if (x + r.width > innerWidth - 8) x = cx - r.width - gap;
+  if (y < 8) y = cy + gap;
+  $tip.style.left = Math.max(8, x) + "px"; $tip.style.top = Math.max(8, Math.min(y, innerHeight - r.height - 8)) + "px";
+}
+function tipHide() {
+  $tip.hidden = true; tipPinned = false;
+  if (tipSvg) { tipSvg.classList.remove("on"); tipSvg = null; }
+}
+function lcAt(svg, clientX) {   // nearest x index under the pointer
+  const d = LC.get(svg.dataset.lc); if (!d) return null;
+  const pt = svg.createSVGPoint(); pt.x = clientX; pt.y = 0;
+  const vx = pt.matrixTransform(svg.getScreenCTM().inverse()).x;
+  let best = 0; d.xpos.forEach((px, i) => { if (Math.abs(px - vx) < Math.abs(d.xpos[best] - vx)) best = i; });
+  return {d, i: best};
+}
+function lcShow(svg, e) {
+  const hit = lcAt(svg, e.clientX); if (!hit) return;
+  const {d, i} = hit, x = d.xpos[i];
+  if (tipSvg && tipSvg !== svg) tipSvg.classList.remove("on");
+  tipSvg = svg; svg.classList.add("on");
+  const line = svg.querySelector(".lc-x"); line.setAttribute("x1", x); line.setAttribute("x2", x);
+  svg.querySelectorAll(".lc-dot").forEach((c) => { const y = d.series[c.dataset.s].yp[i]; c.style.display = y === null ? "none" : ""; if (y !== null) { c.setAttribute("cx", x); c.setAttribute("cy", y); } });
+  const rows = d.series.filter((s) => has(s.ys[i])).map((s) => [s.label, d.tipfmt(s.ys[i]), s.color, s.dash]);
+  const box = svg.getBoundingClientRect(), ys = d.series.map((s) => s.yp[i]).filter((y) => y !== null);
+  const anchorY = ys.length ? box.top + (Math.min(...ys) / svg.viewBox.baseVal.height) * box.height : e.clientY;
+  tipShow(d.tipx(d.xs[i]), rows.length ? rows : [[LANG === "en" ? "No data" : "データなし", "—"]], box.left + (x / svg.viewBox.baseVal.width) * box.width, anchorY);
+}
+function ctipShow(el) {
+  let data; try { data = JSON.parse(el.dataset.ctip); } catch (err) { return; }
+  const b = el.getBoundingClientRect();
+  tipShow(data.t, data.r, b.left + Math.min(b.width, 260) / 2, b.top);
+}
+document.addEventListener("pointermove", (e) => {
+  if (tipPinned && e.pointerType !== "mouse") return;
+  const svg = e.target.closest && e.target.closest("svg.lc");
+  if (svg && LC.has(svg.dataset.lc)) { tipPinned = false; return lcShow(svg, e); }
+  const el = e.target.closest && e.target.closest("[data-ctip]");
+  if (el) { tipPinned = false; return ctipShow(el); }
+  if (!tipPinned && !$tip.hidden) tipHide();
+}, {passive: true});
+// touch / pen: a tap shows the values and keeps them until another tap
+document.addEventListener("pointerdown", (e) => {
+  if (e.pointerType === "mouse") return;
+  const svg = e.target.closest("svg.lc"), el = e.target.closest("[data-ctip]");
+  if (svg && LC.has(svg.dataset.lc)) { lcShow(svg, e); tipPinned = true; }
+  else if (el) { ctipShow(el); tipPinned = true; }
+  else if (!$tip.contains(e.target)) tipHide();
+});
+document.addEventListener("pointerleave", () => { if (!tipPinned) tipHide(); });
+window.addEventListener("scroll", () => { if (!$tip.hidden) tipHide(); }, {passive: true, capture: true});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$tip.hidden) tipHide(); });
+
 function lineChart(series, opt = {}) {
   const W = 800, H = opt.height || 230, P = {l: 56, r: 14, t: 10, b: 26};
   const all = series.flatMap((s) => s.values.filter((v) => has(v.y)));
@@ -1096,7 +1189,11 @@ function lineChart(series, opt = {}) {
   const X = (x) => P.l + (xs.length < 2 ? 0 : xs.indexOf(x) / (xs.length - 1)) * (W - P.l - P.r);
   const Y = (y) => opt.invert ? P.t + (y - lo) / (hi - lo) * (H - P.t - P.b) : H - P.b - (y - lo) / (hi - lo) * (H - P.t - P.b);
   const fmt = opt.fmt || ((v) => Math.round(v).toLocaleString("ja-JP"));
-  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opt.label || "推移")}" style="width:100%;height:auto;max-height:${H * 1.4}px">`;
+  const id = "lc" + (++LC_SEQ);
+  LC.set(id, {xs, xpos: xs.map(X), tipx: opt.tipx || ((x) => tipDate(x, opt.xfmt)), tipfmt: opt.tipfmt || ((v) => Math.round(v).toLocaleString("en-US")),
+    series: series.map((s) => { const m = new Map(s.values.map((v) => [v.x, v.y])); return {label: s.label, color: s.color, dash: s.dash, ys: xs.map((x) => m.get(x)), yp: xs.map((x) => has(m.get(x)) ? Y(m.get(x)) : null)}; }),
+    top: P.t, bottom: H - P.b});
+  let svg = `<svg class="lc" data-lc="${id}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opt.label || "推移")}" style="width:100%;height:auto;max-height:${H * 1.4}px">`;
   for (const f of [0, 0.5, 1]) { const t = lo + (hi - lo) * f; svg += `<line x1="${P.l}" x2="${W - P.r}" y1="${Y(t)}" y2="${Y(t)}" style="stroke:var(--chart-grid)"/><text x="${P.l - 6}" y="${Y(t) + 4}" text-anchor="end" font-size="11" style="fill:var(--chart-text)">${fmt(t)}</text>`; }
   const step = Math.max(1, Math.ceil(xs.length / 8));
   xs.forEach((x, i) => { const last = i === xs.length - 1; if (last || (i % step === 0 && xs.length - 1 - i >= step / 2)) svg += `<text x="${X(x)}" y="${H - 6}" text-anchor="middle" font-size="11" style="fill:var(--chart-text)">${esc(opt.xfmt ? opt.xfmt(x) : x)}</text>`; });
@@ -1108,7 +1205,8 @@ function lineChart(series, opt = {}) {
       ? `<circle cx="${sg[0][0]}" cy="${sg[0][1]}" r="3" style="fill:${s.color}"/>`
       : `<polyline points="${sg.map((p) => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ")}" fill="none" style="stroke:${s.color}" stroke-width="${s.width || 2.5}" ${s.dash ? 'stroke-dasharray="6 5"' : ""}/>`;
   }
-  svg += `</svg>`;
+  svg += `<line class="lc-x" x1="0" x2="0" y1="${P.t}" y2="${H - P.b}"/>` + series.map((s, i) => `<circle class="lc-dot" data-s="${i}" r="4.5" style="fill:${s.color}"/>`).join("")
+    + `<rect class="lc-hit" x="${P.l}" y="${P.t}" width="${W - P.l - P.r}" height="${H - P.t - P.b}"/></svg>`;
   const legend = `<div class="legend">` + series.map((s) => `<span><span class="sw" style="${s.dash ? "border-top:2px dashed " + s.color + ";height:0" : "background:" + s.color}"></span>${esc(s.label)}</span>`).join("") + `</div>`;
   return legend + svg;
 }
@@ -1536,18 +1634,18 @@ function monthlySection(rows, week) {
       {label: "全体", color: "var(--c-gray)", values: full.map((r) => ({x: x(r), y: r.ctr * 100}))},
       {label: "指名検索", color: "var(--c-target)", values: full.map((r) => ({x: x(r), y: r.brand_ctr * 100}))},
       {label: "それ以外", color: "var(--c-main)", values: full.map((r) => ({x: x(r), y: r.nonbrand_ctr * 100}))}],
-    {xfmt, fmt: (v) => v.toFixed(1) + "%", label: "月別CTRの推移", height: 220});
+    {xfmt, tipx: tipMonth(rows), fmt: (v) => v.toFixed(1) + "%", tipfmt: (v) => v.toFixed(2) + "%", label: "月別CTRの推移", height: 220});
   // clicks per day, so a partial month is comparable
   const clk = lineChart([
       {label: "指名検索", color: "var(--c-target)", values: full.map((r) => ({x: x(r), y: r.brand_clicks / r.days}))},
       {label: "それ以外", color: "var(--c-main)", values: full.map((r) => ({x: x(r), y: r.nonbrand_clicks / r.days}))}],
-    {xfmt, label: "1日あたりクリック数の推移", height: 220});
+    {xfmt, tipx: tipMonth(rows), label: "1日あたりクリック数の推移", height: 220});
   const imp = lineChart([
       {label: "指名検索", color: "var(--c-target)", values: full.map((r) => ({x: x(r), y: r.brand_impr / r.days}))},
       {label: "それ以外", color: "var(--c-main)", values: full.map((r) => ({x: x(r), y: r.nonbrand_impr / r.days}))}],
-    {xfmt, label: "1日あたり表示回数の推移", height: 220});
+    {xfmt, tipx: tipMonth(rows), label: "1日あたり表示回数の推移", height: 220});
   const posChart = lineChart([{label: "それ以外の平均掲載順位", color: "var(--c-main)", values: full.map((r) => ({x: x(r), y: r.nonbrand_position}))}],
-    {xfmt, invert: true, fmt: (v) => v.toFixed(1) + "位", label: "指名以外の平均掲載順位の推移（上ほど上位）", height: 220});
+    {xfmt, tipx: tipMonth(rows), invert: true, fmt: (v) => v.toFixed(1) + "位", tipfmt: tipPos, label: "指名以外の平均掲載順位の推移（上ほど上位）", height: 220});
   const sel = week.slice(0, 8) + "01";
   return `<section class="panel"><div class="panel-h"><h2>5. 月別の推移：CTRと指名検索</h2><span class="src">Search Console の全期間（16か月）。* は途中までの月</span></div>
     <div class="grid g2">
@@ -1626,7 +1724,7 @@ async function viewC(p) {
       {label: "GSC順位", color: "var(--c-main)", values: trend.map((t) => ({x: t.period_start, y: t.avg_position}))},
       {label: "定点（ドスパラ）", color: "var(--c-gray)", values: trend.map((t) => ({x: t.period_start, y: t.rank_self}))},
       {label: "マウス 定点", color: "var(--c-target)", values: trend.map((t) => ({x: t.period_start, y: t.rank_mouse}))}],
-      {invert: true, xfmt: (x) => grain === "week" ? md(x) : x.slice(2, 7).replace("-", "/"), fmt: (v) => v.toFixed(1) + "位", label: "順位の推移（上ほど上位）"})}
+      {invert: true, xfmt: (x) => grain === "week" ? md(x) : x.slice(2, 7).replace("-", "/"), tipx: (x) => grain === "week" ? tipWeek(x) : tipYm(x), fmt: (v) => v.toFixed(1) + "位", tipfmt: tipPos, label: "順位の推移（上ほど上位）"})}
     <div class="note">2025年7月以前のGSC順位は注力KW集計から読込（単純平均）。</div></section>
   <section class="panel" id="kwpages"><div class="panel-h"><h2>表示されたページ：<span data-raw>${esc(kw.keyword || "—")}</span></h2><span class="src">Search Console・${ymdJ(asofC)}までの28日間（この検索語そのもの）</span></div>
     <div class="tablebox"><table><thead><tr><th class="l">ページ</th><th>クリック<br>（28日）</th><th>表示回数<br>（28日）</th><th>${T("CTR")}</th><th>順位<br>直近7日</th><th>順位<br>28日</th><th>順位<br>前の28日</th><th>${T("傾向")}</th></tr></thead><tbody>
@@ -2234,6 +2332,7 @@ async function render() {
     TDIRTY = null;
   }
   const seq = ++renderSeq;
+  LC.clear(); tipHide();
   closeDrawer();
   const {route, p} = hashParams();
   navOn(route);
