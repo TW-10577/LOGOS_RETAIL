@@ -14,7 +14,15 @@ Background, limits and the storage decision are in the report (`GA4_GSC_API_repo
 | GSC `site` | — (new: whole-site totals) | `src.gsc_site_daily` |
 | GSC `all_queries` | — (new: archive, GSC deletes after 16 months) | `src.gsc_query_all_daily` |
 
-Not covered (not in the APIs): rank-tool columns 定点 / マウス 定点, Clarity, USERGRAM, orders (ISM/T2).
+Not covered (not in the APIs): 定点 / マウス 定点 (typed in by hand in 注力KW集計; stopped 2026-08-27 — kept
+as history), Clarity, USERGRAM, orders (ISM/T2).
+
+**Channel group.** GA4 jobs group by the custom channel group 「チャネルグループ（AI流入あり）」
+(`sessionCustomChannelGroup:12080132152`), the one the workbooks use — set in `config.toml`
+`[ga4] channel_dimension`. Organic Search and Direct equal the default group; Paid is split differently
+(Display, Paid Other, Paid Video), which is why Paid now matches 進捗確認 exactly. The `referral` job reads the
+group's **AI Traffic** channel by source/medium; `dim.ai_source_rule` maps sources to ChatGPT / Gemini / Copilot /
+Claude / Perplexity.
 
 ## Setup (once)
 
@@ -22,6 +30,9 @@ Not covered (not in the APIs): rank-tool columns 定点 / マウス 定点, Clar
 cd LOGOS_Retail_Department
 scripts/setup.sh      # .env (generated DB password), config.toml, .venv, PostgreSQL in Docker, schema, seed
 ```
+
+If you rename or move this folder, Docker Compose names the project after the folder and would start a new,
+empty database. Keep the old name by putting `COMPOSE_PROJECT_NAME=ga4_gsc_sync` in `.env` (Docker Compose reads `.env` itself).
 
 `setup.sh` is safe to re-run. The database is the `ga4-gsc-postgres` container on `127.0.0.1:15435`,
 database `retail_dashboard`, user `retail`; the password and `RETAIL_DB_DSN` are in `.env` (gitignored).
@@ -141,7 +152,23 @@ Admin commands (work while the server runs, no restart; they read `AUTH_DB_DSN` 
 .venv/bin/python webapp/users.py passwd <email>      # new password; ends that user's open sessions
 .venv/bin/python webapp/users.py remove <email>      # deletes the login; ends its sessions
 .venv/bin/python webapp/users.py logout-all          # everyone has to log in again
+.venv/bin/python webapp/users.py role <email> <role> # viewer | analyst | target_owner | editor | admin
 ```
+
+**Roles** (requirements §3 / NFR-03). Every new account — signup or `add` — starts as **viewer**, so open
+signup gives read access only. The role is read on every request, so a change applies immediately.
+
+| Role | 画面上の名前 | Can | For (per the requirements) |
+|---|---|---|---|
+| `viewer` | 閲覧 | view every screen | department members |
+| `analyst` | 分析 | view (+ notes, not built yet) | SEO推進課 |
+| `target_owner` | 目標担当 | + enter and revise monthly targets on 目標設定 | 小和口様 |
+| `editor` | レポート編集 | + targets; definitions editing when it is built | 小野様 |
+| `admin` | 管理者 | everything, and gives roles (設定・データ確認 › ユーザーと権限) | LOGOS team |
+
+**First admin:** create your account, then `users.py role <your email> admin`. After that, roles can be given
+on the dashboard. An admin cannot change their own role (so the last admin cannot lock everyone out by
+accident). Role changes are logged in `auth.role_change`.
 
 - Accounts are stored in PostgreSQL, schema `auth` (`db/auth.sql`): table `auth.app_user` (email, scrypt
   password hash, session version, signup/admin, created/changed) and `auth.setting` (the cookie-signing secret).
@@ -151,6 +178,28 @@ Admin commands (work while the server runs, no restart; they read `AUTH_DB_DSN` 
 - A session lasts 12 hours (`SESSION_HOURS` in `.env` to change it). The cookie is signed, HttpOnly,
   SameSite=strict; set `COOKIE_SECURE=1` when serving over https.
 - 5 wrong passwords for one email address from one address within 10 minutes lock it for the rest of those 10 minutes.
+
+## Targets on the dashboard (目標設定 — FR-13, NFR-04)
+
+The 目標設定 page shows the 7 typed items of 月次予算 per month (ALL sessions, ALL CV, Organic sessions,
+Direct / Paid session ratio and CVR) for one 期 and one category, plus the derived columns and a year total.
+`target_owner`, `editor` and `admin` can edit them. Saving needs a **reason**, then shows old → new for
+confirmation. Each save:
+
+- updates `src.target_monthly` and rebuilds the daily targets of the touched months in `mart.target_daily`
+  with the 目標 sheet's rule (`mart.rebuild_target_daily`, the SQL twin of `load_targets.py` — checked to give
+  the same 17,520 daily values);
+- records who, when, role and reason in `meta.target_change_set` and every value old → new in
+  `meta.target_change` (shown on the page under 変更履歴).
+
+The only write path is `edit.set_targets()` (`db/targets.sql`), a SECURITY DEFINER function that checks the
+user's role again, validates every value (ratios 0–100%, first of month, the 7 input items only) and refuses
+an empty reason. The website calls it as **`dashboard_editor`** (`EDIT_DB_DSN` in `.env`, created by
+`setup.sh`), which may execute that function and nothing else; `dashboard_reader` stays read-only.
+Writes must be JSON (`Content-Type: application/json`) on top of the SameSite=strict cookie.
+
+`load_targets.py` (re-importing 月次予算 from the workbook) stops if any month in the file was changed on
+the dashboard, listing them; `--force` overwrites (the history is kept).
 
 ## The read layer for the dashboard (`app` schema)
 
@@ -175,6 +224,15 @@ read `src`, `mart`, `dim`, `meta`, `rule`, and cannot change settings. Built by 
 | `app.c_keywords(grain, start [, team])` | C-1 rank list (up / down / flat, target status, 定点) |
 | `app.c_keyword_trend(keyword_id, grain, from, to)` | C-2 trend |
 | `app.c_movers(week)` | top-page keyword box |
+| `app.a_ai(from, to)`, `app.a_ai_daily(from, to)` | A: AI traffic by service (ChatGPT…), CV, share, previous period, cpc sessions (`db/phase1.sql`) |
+| `app.a_drivers(grain, start, compare)` | A: which GA4 channel drove the change (prev / ly) |
+| `app.a_forecast_weekday(asof)` | A: month landing with the same-weekday average of the last 4 weeks |
+| `app.ga4_provisional_from()` | first GA4 date shown as 暫定 |
+| `app.a_month_achievement()` | A: 月別の目標達成 — each month × KPI vs target, 〇△× (FR-12) |
+| `app.target_bounds()` | first/last date with a target: the range of the 確認日 picker (FR-14) |
+| `app.targets_monthly(area, fy)`, `app.target_history(area, fy, limit)`, `app.target_source()` | 目標設定: values of one 期, change history, where the starting values came from |
+| `app.c_keyword_flags(asof)`, `app.c_keyword_pages(keyword_id, asof)` | C: 継続的な低下 / 一時的な低下 / 回復傾向 per keyword, and the pages shown for it |
+| `app.run_checks()`, `app.channel_map()`, `app.area_rules()`, `app.unmatched_pages()` | 設定・データ確認 |
 
 **Settings** — change as the owner (`retail`), never from the API:
 
@@ -220,15 +278,30 @@ Search Console has no tokens; the script shows its API calls instead.
 
 ## Daily schedule
 
-GA4 is not complete until about noon the next day (GA4集計マニュアル), so run after 12:30 JST.
-Each run re-pulls GA4 D-1..D-3 and GSC's last 7 days of final data; upsert overwrites them.
+The SEO team needs the numbers before 09:00 (requirement NFR-01), but GA4 is not complete until about noon
+the next day (GA4集計マニュアル). So the job runs twice: **07:30** (yesterday shown as 暫定) and **12:30**
+(replaces it). Each run re-pulls GA4's last 4 days and GSC's last 7 days of final data; upsert overwrites
+them. The dashboard marks the last `ga4_provisional_days` (3) GA4 days as 暫定.
 
-WSL cron (only runs while the PC and WSL are on):
+After each run, `meta.run_daily_checks()` records checks in `meta.run_check` (API errors, freshness, missing
+days, channel sum vs GA4 total, unassigned channels, row counts, AI rows). Warnings show as a banner on every
+screen and on 設定・データ確認. To also post them to chat, set a webhook (Slack/Teams/Google Chat incoming
+webhook — body `{"text": ...}`) in `config.toml` `[alert] webhook_url` or the `ALERT_WEBHOOK_URL` env var.
+
+WSL cron (only runs while the PC and WSL are on). cron never makes up a missed slot, so
+`scripts/daily.sh --catchup` runs at WSL start and every 30 minutes: if the latest slot (07:30 or 12:30) has
+no successful run, it runs the update then. The check only reads `out/last_daily_ok`, which every successful
+run of `scripts/daily.sh` writes. `flock` keeps it to one update at a time. A failed run does not update the
+stamp, so the next check tries again. If the database isn't up yet after a reboot, it waits for the next check.
 
 ```cron
 # <repo> = the absolute path of this folder
-30 12 * * * "<repo>/scripts/run.sh" daily >> "<repo>/cron.log" 2>&1
+30 7 * * * "<repo>/scripts/daily.sh" >> "<repo>/cron.log" 2>&1
+30 12 * * * "<repo>/scripts/daily.sh" >> "<repo>/cron.log" 2>&1
+0 13 * * 4 "<repo>/scripts/run.sh" inspect-pages --all-weeks --limit 40 --skip-days 28 >> "<repo>/cron.log" 2>&1
 0 9 * * 1 "<repo>/scripts/quota.sh" --days 7 >> "<repo>/cron.log" 2>&1
+@reboot sleep 90 && "<repo>/scripts/daily.sh" --catchup >> "<repo>/cron.log" 2>&1
+*/30 * * * * "<repo>/scripts/daily.sh" --catchup >> "<repo>/cron.log" 2>&1
 ```
 
 For production, run the same command on an always-on server or Cloud Run job with a service account.
@@ -241,3 +314,13 @@ backfill (rerun the next day from the logged date — rows already loaded are ke
 - `config.toml`, key files, `out/` and `sync.log` are in `.gitignore`. Never commit or share the key.
 - Read-only scopes only: the script cannot change GA4 or Search Console.
 - Re-running any range is safe (upsert on primary key; `meta.import_batch` records each pull).
+
+## Hosting on a Dev Tunnel
+
+The dashboard can be published from this PC with Microsoft Dev Tunnels (`scripts/tunnel.sh`).
+
+- Tunnel `seo-dashboard` (persistent, anonymous access, 30-day expiry). Its URL stays the same: `scripts/tunnel.sh --url` prints it.
+- To start it: run `webapp/run.sh` first, then `scripts/tunnel.sh`. Both must keep running. The site goes down when this PC sleeps or shuts down, or when WSL stops.
+- The URL is public, so the dashboard's login is the only gate. `SIGNUP_OPEN=0` in `.env` turns off self-signup. Admins create accounts on 設定・データ確認 › ユーザーと権限 and hand on the temporary password, which is shown once. Users change it from the account menu (パスワード変更).
+- The first visit shows Microsoft's "you are about to connect to a dev tunnel" page; click Continue.
+- First-time setup on a new PC: `devtunnel.exe user login -d`.

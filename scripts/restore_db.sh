@@ -41,12 +41,15 @@ echo "restored in $(( $(date +%s) - start ))s"
 # 3. Read-only login and grants (logins live outside the dump).
 if [[ "$(docker exec "$C" psql -At -U retail -d postgres -c "SELECT 1 FROM pg_roles WHERE rolname = 'dashboard_reader'")" == "1" ]]; then
   docker exec -i "$C" psql -q -v ON_ERROR_STOP=1 -U retail -d "$DB" < db/app.sql 2>&1 | grep -v NOTICE || true
+  docker exec -i "$C" psql -q -v ON_ERROR_STOP=1 -U retail -d "$DB" < db/phase1.sql 2>&1 | grep -v NOTICE || true
   echo "dashboard_reader re-granted on $DB"
 else
   echo "note: no dashboard_reader login on this server — run scripts/setup.sh to create it"
 fi
 # Dashboard login accounts (auth schema): re-grant to dashboard_auth.
 docker exec -i "$C" psql -q -v ON_ERROR_STOP=1 -U retail -d "$DB" < db/auth.sql 2>&1 | grep -v NOTICE || true
+# Target input: history tables, edit function, grants to dashboard_editor (run scripts/setup.sh if that login is missing).
+docker exec -i "$C" psql -q -v ON_ERROR_STOP=1 -U retail -d "$DB" < db/targets.sql 2>&1 | grep -v NOTICE || true
 
 # 4. Verify every table against the manifest.
 if [[ -f "$MANIFEST" ]]; then

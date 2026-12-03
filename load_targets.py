@@ -6,6 +6,9 @@ targets in mart.target_daily with the same formulas as the workbook's 目標 she
     .venv/bin/python load_targets.py --excel ../Salespage_data/通販5カテゴリ集計.xlsx
     .venv/bin/python load_targets.py --excel … --check     # also compare with the 目標 sheet
 
+Targets can also be changed on the dashboard (目標設定, db/targets.sql). If any month in the workbook was
+changed there, this script stops instead of overwriting it; --force overwrites (the on-screen history stays).
+
 月次予算 layout (rows 4–15 = the 12 months of one 期, row 3 = headers):
   B..S   6 areas × (ALL セッション, ALL CV, Organic セッション)          typed numbers
   T..AQ  6 areas × (Direct セッション比率, Direct CVR, Paid セッション比率, Paid CVR)
@@ -140,6 +143,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--excel", required=True)
     ap.add_argument("--check", action="store_true", help="compare with the 目標 sheet after loading")
+    ap.add_argument("--force", action="store_true", help="overwrite months that were changed on the dashboard")
     a = ap.parse_args()
     path = Path(a.excel)
     monthly = read_monthly(path)
@@ -150,6 +154,18 @@ def main() -> int:
     d_to = months[-1].replace(day=calendar.monthrange(months[-1].year, months[-1].month)[1])
 
     with psycopg2.connect(os.environ["RETAIL_DB_DSN"]) as conn, conn.cursor() as cur:
+        cur.execute("SELECT to_regclass('meta.target_change') IS NOT NULL")
+        if cur.fetchone()[0]:
+            cur.execute("""SELECT c.area, c.month_start, count(*), max(s.changed_at), string_agg(DISTINCT s.changed_by, ', ')
+                FROM meta.target_change c JOIN meta.target_change_set s USING (set_id)
+                WHERE c.month_start BETWEEN %s AND %s GROUP BY 1, 2 ORDER BY 1, 2""", (d_from, d_to))
+            edited = cur.fetchall()
+            if edited and not a.force:
+                print("These months were changed on the dashboard (目標設定) and would be overwritten:")
+                for area, m, n, last, who in edited:
+                    print(f"  {area} {m:%Y-%m}: {n} change(s), last {last:%Y-%m-%d %H:%M} by {who}")
+                print("Nothing loaded. Re-run with --force to overwrite them with the workbook.")
+                return 3
         cur.execute("""INSERT INTO meta.import_batch
               (source_system, file_name, sheet_name, file_sha256, period_from, period_to, loaded_by, row_count, note)
             VALUES ('MANUAL', %s, '月次予算', %s, %s, %s, 'load_targets', %s, 'typed monthly targets')

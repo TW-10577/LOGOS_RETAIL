@@ -6,10 +6,11 @@ Changes apply at once, no restart needed.
     .venv/bin/python webapp/users.py add <email>       # asks for the password twice
     .venv/bin/python webapp/users.py passwd <email>    # new password; ends that user's open sessions
     .venv/bin/python webapp/users.py remove <email>    # deletes the login; ends its sessions
+    .venv/bin/python webapp/users.py role <email> <role> # viewer | analyst | target_owner | editor | admin
     .venv/bin/python webapp/users.py list
     .venv/bin/python webapp/users.py logout-all        # ends every session (new cookie secret)
 
-Email addresses are stored in lowercase, so logging in is not case-sensitive. Passwords: at least 8 characters.
+New accounts can only view until given a role. Email addresses are stored in lowercase, so logging in is not case-sensitive. Passwords: at least 8 characters.
 """
 from __future__ import annotations
 
@@ -46,6 +47,9 @@ def main() -> None:
     sub = ap.add_subparsers(dest="cmd", required=True)
     for c in ("add", "passwd", "remove"):
         sub.add_parser(c).add_argument("email")
+    r = sub.add_parser("role", help="give a role: " + ", ".join(auth.ROLES))
+    r.add_argument("email")
+    r.add_argument("role", choices=auth.ROLES)
     sub.add_parser("list")
     sub.add_parser("logout-all")
     a = ap.parse_args()
@@ -55,8 +59,13 @@ def main() -> None:
         if not rows:
             print("no users yet — add one with: webapp/users.py add <email>, or sign up on the website")
         fmt = lambda t: t.strftime("%Y-%m-%d %H:%M") if t else "-"
-        for email, via, created, changed in rows:
-            print(f"{email:<40} created {fmt(created)} ({via})   password changed {fmt(changed or created)}")
+        for email, via, created, changed, role in rows:
+            print(f"{email:<40} {role:<13} created {fmt(created)} ({via})   password changed {fmt(changed or created)}")
+    elif a.cmd == "role":
+        res = auth.set_role(a.email, a.role, by="users.py")
+        if res == "no_user":
+            sys.exit(f"no user {a.email.strip().lower()}")
+        print(f"{a.email.strip().lower()} is now {a.role}" if res == "ok" else f"{a.email.strip().lower()} already has role {a.role}")
     elif a.cmd == "logout-all":
         auth.new_secret()
         print("all sessions ended — everyone has to log in again")

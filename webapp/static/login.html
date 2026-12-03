@@ -134,6 +134,7 @@ form{display:flex;flex-direction:column;gap:12px}
       <button id="submit" class="submit" type="submit">ログイン</button>
     </form>
     <p class="switch"><span id="switch-text"></span> <a id="switch-link" href="/signup"></a></p>
+    <p class="switch" id="closed-note" data-t="closedNote" hidden></p>
   </main>
 </div>
 <footer class="foot">© 2026 Thirdwave Corporation, Inc. All rights reserved.</footer>
@@ -148,6 +149,7 @@ const T = {
        hint: `パスワードは${MIN_PW}文字以上`,
        toSignupText: "アカウントをお持ちでない方は", toSignupLink: "新規登録",
        toLoginText: "すでにアカウントをお持ちの方は", toLoginLink: "ログイン",
+       closedNote: "アカウントは管理者が発行します。必要な方は管理者にご連絡ください。",
        empty: "メールアドレスとパスワードを入力してください。",
        invalid: "メールアドレスまたはパスワードが正しくありません。",
        locked: (m) => `ログインの失敗が続いたため、一時的にロックしています。約${m}分後にもう一度お試しください。`,
@@ -166,6 +168,7 @@ const T = {
        hint: `At least ${MIN_PW} characters`,
        toSignupText: "Not a member?", toSignupLink: "Sign up now",
        toLoginText: "Already have an account?", toLoginLink: "Log in",
+       closedNote: "Accounts are created by an administrator. Please contact them if you need one.",
        empty: "Enter your email address and password.",
        invalid: "Wrong email address or password.",
        locked: (m) => `Too many failed attempts. Login is locked for about ${m} min — please try again later.`,
@@ -276,6 +279,14 @@ form.addEventListener("submit", async (e) => {
   }
 });
 render();
+// Signup may be closed (SIGNUP_OPEN=0): then only the login form is shown.
+fetch("/api/config", {cache: "no-store"}).then((r) => r.json()).then((c) => {
+  if (c.signup_open !== false) return;
+  if (MODE === "signup") setMode("login");
+  document.querySelector(".tabs").style.display = "none";   // .tabs sets display:grid, which beats [hidden]
+  $("switch-text").parentElement.hidden = true;
+  $("closed-note").hidden = false;
+}).catch(() => { /* config unavailable: leave the page as it is */ });
 </script>
 </body>
 </html>

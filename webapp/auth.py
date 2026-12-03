@@ -36,6 +36,16 @@ EMAIL_RE = re.compile(r"^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)+$")   # lowerca
 MAX_EMAIL = 254
 MIN_PASSWORD = 8
 
+# Roles (requirements §3 / NFR-03), lowest first. New accounts are viewers; an admin raises them.
+ROLES = ["viewer", "analyst", "target_owner", "editor", "admin"]
+PERMS = {
+    "viewer":       {"view"},
+    "analyst":      {"view", "annotate"},
+    "target_owner": {"view", "annotate", "edit_targets"},
+    "editor":       {"view", "annotate", "edit_targets", "edit_definitions"},
+    "admin":        {"view", "annotate", "edit_targets", "edit_definitions", "admin"},
+}
+
 # scrypt: N=2^14, r=8, p=1 (~16 MB, ~50 ms) — the commonly recommended interactive-login setting.
 _N, _R, _P = 2 ** 14, 8, 1
 
@@ -82,6 +92,33 @@ def _dsn() -> str:
     return dsn
 
 
+class WaitingPool(psycopg2.pool.ThreadedConnectionPool):
+    """A thread-safe pool that makes a request WAIT for a free connection instead of failing.
+
+    psycopg2's pools raise PoolError when all connections are out. A dashboard page fires ~10 API calls
+    at once, so with a few users the plain pool returned 500s (seen 2026-12-02 over the devtunnel).
+    """
+    def __init__(self, minconn: int, maxconn: int, *args, wait: float = 30.0, **kw):
+        super().__init__(minconn, maxconn, *args, **kw)
+        self._slots = threading.BoundedSemaphore(maxconn)
+        self._wait = wait
+
+    def getconn(self, key=None):
+        if not self._slots.acquire(timeout=self._wait):
+            raise psycopg2.pool.PoolError("no free database connection after %.0fs" % self._wait)
+        try:
+            return super().getconn(key)
+        except Exception:
+            self._slots.release()
+            raise
+
+    def putconn(self, conn=None, key=None, close=False):
+        try:
+            super().putconn(conn, key, close)
+        finally:
+            self._slots.release()
+
+
 _pool: psycopg2.pool.ThreadedConnectionPool | None = None
 _pool_lock = threading.Lock()
 
@@ -92,7 +129,7 @@ def _db():
     global _pool
     with _pool_lock:
         if _pool is None:
-            _pool = psycopg2.pool.ThreadedConnectionPool(1, 5, _dsn())
+            _pool = WaitingPool(1, 5, _dsn())
     conn = _pool.getconn()
     try:
         with conn, conn.cursor() as cur:
@@ -135,9 +172,54 @@ def remove_user(email: str) -> bool:
 
 
 def list_users() -> list[tuple]:
-    """(email, via, created_at, changed_at) for every account."""
+    """(email, via, created_at, changed_at, role) for every account."""
     with _db() as cur:
-        cur.execute("SELECT email, via, created_at, changed_at FROM auth.app_user ORDER BY email")
+        cur.execute("SELECT email, via, created_at, changed_at, role FROM auth.app_user ORDER BY email")
+        return cur.fetchall()
+
+
+def set_role(email: str, role: str, by: str) -> str:
+    """Give a role; logged in auth.role_change. Returns "ok", "bad_role", "no_user" or "same"."""
+    email = (email or "").strip().lower()
+    if role not in ROLES:
+        return "bad_role"
+    with _db() as cur:
+        cur.execute("SELECT role FROM auth.app_user WHERE email = %s FOR UPDATE", (email,))
+        row = cur.fetchone()
+        if not row:
+            return "no_user"
+        if row[0] == role:
+            return "same"
+        cur.execute("UPDATE auth.app_user SET role = %s WHERE email = %s", (role, email))
+        cur.execute("INSERT INTO auth.role_change (changed_by, email, old_role, new_role) VALUES (%s, %s, %s, %s)",
+                    (by, email, row[0], role))
+    return "ok"
+
+
+def log_role(by: str, email: str, old: str | None, new: str) -> None:
+    """Record an account event in auth.role_change (new = a role, or 'created:<role>' / 'removed')."""
+    with _db() as cur:
+        cur.execute("INSERT INTO auth.role_change (changed_by, email, old_role, new_role) VALUES (%s, %s, %s, %s)",
+                    (by, (email or "").strip().lower(), old, new))
+
+
+def role_of(email: str) -> str | None:
+    with _db() as cur:
+        cur.execute("SELECT role FROM auth.app_user WHERE email = %s", ((email or "").strip().lower(),))
+        row = cur.fetchone()
+    return row[0] if row else None
+
+
+def temp_password() -> str:
+    """A one-time password for an account an admin creates or resets (the user changes it after logging in)."""
+    return secrets.token_urlsafe(9)
+
+
+def role_changes(limit: int = 100) -> list[tuple]:
+    """(changed_at, changed_by, email, old_role, new_role), newest first."""
+    with _db() as cur:
+        cur.execute("SELECT changed_at, changed_by, email, old_role, new_role FROM auth.role_change "
+                    "ORDER BY changed_at DESC LIMIT %s", (limit,))
         return cur.fetchall()
 
 
@@ -174,6 +256,12 @@ def make_token(email: str) -> str:
 
 def user_from_token(token: str | None) -> str | None:
     """The logged-in email for a session cookie, or None (bad signature, expired, password changed, user removed)."""
+    s = session_from_token(token)
+    return s[0] if s else None
+
+
+def session_from_token(token: str | None) -> tuple[str, str] | None:
+    """(email, role) for a session cookie, or None. The role is read on every request, so a change applies at once."""
     if not token or "." not in token:
         return None
     body, sig = token.rsplit(".", 1)
@@ -184,14 +272,14 @@ def user_from_token(token: str | None) -> str | None:
     if int(expires) < time.time():
         return None
     with _db() as cur:
-        cur.execute("SELECT (SELECT value FROM auth.setting WHERE key = 'cookie_secret'), "
-                    "(SELECT ver FROM auth.app_user WHERE email = %s)", (email,))
-        secret, cur_ver = cur.fetchone()
+        cur.execute("SELECT (SELECT value FROM auth.setting WHERE key = 'cookie_secret'), u.ver, u.role "
+                    "FROM (SELECT 1) one LEFT JOIN auth.app_user u ON u.email = %s", (email,))
+        secret, cur_ver, role = cur.fetchone()
     if not secret or not hmac.compare_digest(sig, _sign(secret, body)):
         return None
     if cur_ver is None or str(cur_ver) != ver:
         return None
-    return email
+    return email, role
 
 
 def _sign(secret: str, body: str) -> str:

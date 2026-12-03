@@ -3,6 +3,8 @@
 
 Reads ONLY the app.* functions of the database, logged in as the read-only user dashboard_reader
 (APP_DB_DSN in ../.env). Every figure is calculated in the database; this layer only passes it on.
+The one write — saving targets on 目標設定 — goes through dashboard_editor (EDIT_DB_DSN), which may only
+call edit.set_targets; that function checks the user's role again and records the change history.
 
     cd LOGOS_Retail_Department && webapp/run.sh            # http://127.0.0.1:8091
 
@@ -16,6 +18,9 @@ import os
 from contextlib import contextmanager
 from pathlib import Path
 
+import json
+import logging
+
 import psycopg2
 import psycopg2.extras
 import psycopg2.pool
@@ -25,28 +30,47 @@ from pydantic import BaseModel
 
 import auth
 
+log = logging.getLogger("uvicorn.error")
+
 HERE = Path(__file__).resolve().parent
-POOL = psycopg2.pool.SimpleConnectionPool(1, 5, os.environ["APP_DB_DSN"])
+POOL = auth.WaitingPool(1, int(os.environ.get("APP_DB_POOL", "12")), os.environ["APP_DB_DSN"])   # waits, never fails when busy
 app = FastAPI(title="通販 SEO dashboard API", docs_url="/api/docs", openapi_url="/api/openapi.json")
 # Set COOKIE_SECURE=1 when the dashboard is served over https (the cookie is then never sent over plain http).
 COOKIE_SECURE = os.environ.get("COOKIE_SECURE", "0") == "1"
+# SIGNUP_OPEN=0 closes self-signup (decided 2026-12-02 for the public devtunnel URL): only admins create accounts.
+SIGNUP_OPEN = os.environ.get("SIGNUP_OPEN", "1") == "1"
 
 
 # ───────────────────────── login ─────────────────────────
 # Everything needs a login except the login/signup page and the login/signup/logout calls.
-OPEN_PATHS = {"/login", "/signup", "/api/login", "/api/signup", "/api/logout"}
+OPEN_PATHS = {"/login", "/signup", "/api/login", "/api/signup", "/api/logout", "/api/config"}
 
 
 @app.middleware("http")
 async def require_login(request: Request, call_next):
     path = request.url.path
     if path not in OPEN_PATHS:
-        user = auth.user_from_token(request.cookies.get(auth.COOKIE))
-        if not user:
+        sess = auth.session_from_token(request.cookies.get(auth.COOKIE))
+        if not sess:
             if path.startswith("/api/"):
                 return JSONResponse({"detail": "login required"}, status_code=401)
             return RedirectResponse("/login", status_code=303)
-        request.state.user = user
+        request.state.user, request.state.role = sess
+    return await call_next(request)
+
+
+def need(request: Request, perm: str) -> None:
+    """403 unless the logged-in user's role has this permission (auth.PERMS)."""
+    if perm not in auth.PERMS.get(getattr(request.state, "role", None), set()):
+        raise HTTPException(403, "your role may not do this")
+
+
+@app.middleware("http")
+async def json_only_writes(request: Request, call_next):
+    """Writes must be JSON (a plain HTML form cannot send it), on top of the SameSite=strict cookie."""
+    if request.method == "POST" and request.url.path.startswith("/api/") and request.url.path != "/api/logout" \
+            and not request.headers.get("content-type", "").startswith("application/json"):
+        return JSONResponse({"detail": "JSON body required"}, status_code=415)
     return await call_next(request)
 
 
@@ -61,7 +85,15 @@ def login_page(request: Request):
     """One page with Login / Signup tabs; the path picks the tab."""
     if auth.user_from_token(request.cookies.get(auth.COOKIE)):
         return RedirectResponse("/", status_code=303)
+    if request.url.path == "/signup" and not SIGNUP_OPEN:
+        return RedirectResponse("/login", status_code=303)
     return FileResponse(HERE / "static" / "login.html", headers={"Cache-Control": "no-store"})
+
+
+@app.get("/api/config")
+def config():
+    """What the login page needs to know before anyone is logged in."""
+    return {"signup_open": SIGNUP_OPEN}
 
 
 def _session(resp: JSONResponse, user: str) -> JSONResponse:
@@ -73,6 +105,8 @@ def _session(resp: JSONResponse, user: str) -> JSONResponse:
 @app.post("/api/signup")
 def signup(body: LoginBody, request: Request):
     """Open signup: any valid email address. No session is set: the user logs in afterwards (decided 2026-12-01)."""
+    if not SIGNUP_OPEN:
+        return JSONResponse({"detail": "signup_closed"}, status_code=403)
     ip = request.client.host if request.client else "?"
     wait = auth.signup_allowed(ip)
     if wait:
@@ -108,9 +142,32 @@ def logout():
     return resp
 
 
+class PasswordBody(BaseModel):
+    current: str
+    new: str
+
+
+@app.post("/api/password")
+def change_password(body: PasswordBody, request: Request):
+    """Change your own password. Other sessions of this user end; this one gets a fresh cookie."""
+    user = request.state.user
+    ip = request.client.host if request.client else "?"
+    if auth.locked_for(ip, user):
+        return JSONResponse({"detail": "locked"}, status_code=429)
+    if not auth.check_login(user, body.current):
+        auth.record_fail(ip, user)
+        return JSONResponse({"detail": "wrong_password"}, status_code=400)
+    if len(body.new) < auth.MIN_PASSWORD:
+        return JSONResponse({"detail": "weak_password", "min_password": auth.MIN_PASSWORD}, status_code=400)
+    auth.set_password(user, body.new)
+    return _session(JSONResponse({"ok": True}), user)
+
+
 @app.get("/api/me")
 def me(request: Request):
-    return {"user": request.state.user}
+    role = request.state.role
+    return {"user": request.state.user, "role": role, "perms": sorted(auth.PERMS.get(role, set())),
+            "roles": auth.ROLES}
 
 
 def _json(v):
@@ -162,10 +219,13 @@ def meta():
     a_week = _monday(ga4 - dt.timedelta(days=6)) if ga4 else None
     b_week = _monday(gsc - dt.timedelta(days=6)) if gsc else None
     bounds = {b["source"]: b for b in q("SELECT * FROM app.data_bounds()")}
+    bounds["target"] = q("SELECT * FROM app.target_bounds()")[0]
     return {
         "freshness": fresh,
         "bounds": bounds,
         "settings": q("SELECT key, value, note FROM app.settings()"),
+        "provisional_from": (q("SELECT app.ga4_provisional_from() AS d")[0]["d"] or None),
+        "checks": q("SELECT * FROM app.run_checks()"),
         "defaults": {
             "a_day": ga4.isoformat() if ga4 else None,
             "a_week": a_week.isoformat() if a_week else None,
@@ -212,6 +272,62 @@ def a_progress(asof: str):
 @app.get("/api/a/rules")
 def a_rules(week: str):
     return q("SELECT * FROM app.a_rules(%s)", _date(week, "week"))
+
+
+def _span(date_from: str, date_to: str) -> tuple[dt.date, dt.date]:
+    f, t = _date(date_from, "from"), _date(date_to, "to")
+    if t < f:
+        raise HTTPException(400, "to must not be before from")
+    if (t - f).days > 731:
+        raise HTTPException(400, "range is limited to 2 years")
+    return f, t
+
+
+@app.get("/api/a/ai")
+def a_ai(date_from: str = Query(..., alias="from"), date_to: str = Query(..., alias="to")):
+    return q("SELECT * FROM app.a_ai(%s, %s)", *_span(date_from, date_to))
+
+
+@app.get("/api/a/ai_daily")
+def a_ai_daily(date_from: str = Query(..., alias="from"), date_to: str = Query(..., alias="to")):
+    return q("SELECT * FROM app.a_ai_daily(%s, %s)", *_span(date_from, date_to))
+
+
+@app.get("/api/a/drivers")
+def a_drivers(grain: str = Query("week", pattern="^(day|week|month)$"), start: str = Query(...),
+              compare: str = Query("prev", pattern="^(prev|ly)$")):
+    return q("SELECT * FROM app.a_drivers(%s, %s, %s)", grain, _date(start, "start"), compare)
+
+
+@app.get("/api/a/months")
+def a_months():
+    return q("SELECT * FROM app.a_month_achievement()")
+
+
+@app.get("/api/a/forecast_weekday")
+def a_forecast_weekday(asof: str):
+    return q("SELECT * FROM app.a_forecast_weekday(%s)", _date(asof, "asof"))
+
+
+# ───────────────────────── data checks & definitions ─────────────────────────
+@app.get("/api/checks")
+def checks():
+    return q("SELECT * FROM app.run_checks()")
+
+
+@app.get("/api/defs/channels")
+def defs_channels():
+    return q("SELECT * FROM app.channel_map()")
+
+
+@app.get("/api/defs/areas")
+def defs_areas():
+    return q("SELECT * FROM app.area_rules()")
+
+
+@app.get("/api/defs/unmatched")
+def defs_unmatched(limit: int = Query(30, ge=1, le=200)):
+    return q("SELECT * FROM app.unmatched_pages(%s)", limit)
 
 
 # ───────────────────────── Screen B ─────────────────────────
@@ -270,6 +386,169 @@ def c_movers(week: str):
     return q("SELECT * FROM app.c_movers(%s)", _date(week, "week"))
 
 
+@app.get("/api/c/flags")
+def c_flags(asof: str | None = None):
+    return q("SELECT * FROM app.c_keyword_flags(%s)", _date(asof, "asof") if asof else None)
+
+
+@app.get("/api/c/keyword_pages")
+def c_keyword_pages(keyword_id: int, asof: str | None = None, limit: int = Query(20, ge=1, le=100)):
+    return q("SELECT * FROM app.c_keyword_pages(%s, %s, %s)", keyword_id,
+             _date(asof, "asof") if asof else None, limit)
+
+
+# ───────────────────────── 目標設定 (FR-13, NFR-03, NFR-04) ─────────────────────────
+_EDIT_POOL: psycopg2.pool.ThreadedConnectionPool | None = None
+
+
+def _edit_cur():
+    global _EDIT_POOL
+    dsn = os.environ.get("EDIT_DB_DSN")
+    if not dsn:
+        raise HTTPException(503, "target editing is not set up (run scripts/setup.sh: EDIT_DB_DSN)")
+    if _EDIT_POOL is None:
+        _EDIT_POOL = auth.WaitingPool(1, 3, dsn)
+    return _EDIT_POOL
+
+
+def _area(area: str) -> str:
+    if area not in ("全体", "PC", "DIY", "中古販売", "中古買取", "サービス"):
+        raise HTTPException(400, "unknown area")
+    return area
+
+
+@app.get("/api/targets")
+def targets(fy: int = Query(..., ge=30, le=70), area: str = "全体"):
+    return {"values": q("SELECT * FROM app.targets_monthly(%s, %s)", _area(area), fy),
+            "source": (q("SELECT * FROM app.target_source()") or [None])[0]}
+
+
+@app.get("/api/targets/history")
+def targets_history(area: str = "全体", fy: int | None = Query(None, ge=30, le=70), limit: int = Query(200, ge=1, le=1000)):
+    return q("SELECT * FROM app.target_history(%s, %s, %s)", _area(area), fy, limit)
+
+
+class TargetChange(BaseModel):
+    month: dt.date
+    channel_class: str
+    metric: str
+    value: float | None
+
+
+class TargetSave(BaseModel):
+    area: str
+    reason: str
+    changes: list[TargetChange]
+
+
+@app.post("/api/targets")
+def targets_save(body: TargetSave, request: Request):
+    need(request, "edit_targets")
+    if not body.reason.strip():
+        raise HTTPException(400, "a reason is required")
+    if not 1 <= len(body.changes) <= 500:
+        raise HTTPException(400, "1–500 changes per save")
+    payload = json.dumps([{"month": c.month.isoformat(), "channel_class": c.channel_class, "metric": c.metric,
+                           "value": c.value} for c in body.changes])
+    pool = _edit_cur()
+    conn = pool.getconn()
+    try:
+        with conn, conn.cursor() as cur:
+            cur.execute("SELECT edit.set_targets(%s, %s, %s, %s::jsonb)",
+                        (request.state.user, _area(body.area), body.reason, payload))
+            set_id = cur.fetchone()[0]
+    except psycopg2.Error as e:
+        if e.pgcode == "42501":
+            raise HTTPException(403, "your role may not change targets")
+        if e.pgcode == "22023":
+            raise HTTPException(400, e.diag.message_primary or "invalid value")
+        raise
+    finally:
+        pool.putconn(conn)
+    return {"set_id": set_id, "changed": set_id is not None}
+
+
+# ───────────────────────── users and roles (admin) ─────────────────────────
+@app.get("/api/admin/users")
+def admin_users(request: Request):
+    need(request, "admin")
+    return {"users": [{"email": e, "via": v, "created_at": _json(c), "role": r} for e, v, c, _, r in auth.list_users()],
+            "changes": [{"changed_at": _json(a), "changed_by": b, "email": e, "old_role": o, "new_role": n}
+                        for a, b, e, o, n in auth.role_changes(50)]}
+
+
+class RoleBody(BaseModel):
+    email: str
+    role: str
+
+
+class NewUserBody(BaseModel):
+    email: str
+    role: str = "viewer"
+
+
+@app.post("/api/admin/users")
+def admin_add_user(body: NewUserBody, request: Request):
+    """Create an account with a one-time password, shown once to the admin to pass on."""
+    need(request, "admin")
+    if body.role not in auth.ROLES:
+        raise HTTPException(400, "unknown role")
+    pw = auth.temp_password()
+    res = auth.create_user(body.email, pw, via="admin")
+    if res == "invalid_email":
+        raise HTTPException(400, "not a valid email address")
+    if res == "exists":
+        raise HTTPException(409, "this email already has an account")
+    email = body.email.strip().lower()
+    with auth._db() as cur:
+        cur.execute("UPDATE auth.app_user SET role = %s WHERE email = %s", (body.role, email))
+    auth.log_role(request.state.user, email, None, body.role)
+    return {"email": email, "role": body.role, "password": pw}
+
+
+class EmailBody(BaseModel):
+    email: str
+
+
+@app.post("/api/admin/reset")
+def admin_reset(body: EmailBody, request: Request):
+    """New one-time password for a user (ends their sessions)."""
+    need(request, "admin")
+    email = body.email.strip().lower()
+    if email == request.state.user:
+        raise HTTPException(400, "change your own password from the account menu")
+    pw = auth.temp_password()
+    if not auth.set_password(email, pw):
+        raise HTTPException(404, "no such user")
+    return {"email": email, "password": pw}
+
+
+@app.post("/api/admin/remove")
+def admin_remove(body: EmailBody, request: Request):
+    need(request, "admin")
+    email = body.email.strip().lower()
+    if email == request.state.user:
+        raise HTTPException(400, "you cannot remove yourself")
+    old = auth.role_of(email)
+    if not auth.remove_user(email):
+        raise HTTPException(404, "no such user")
+    auth.log_role(request.state.user, email, old, "removed")
+    return {"ok": True}
+
+
+@app.post("/api/admin/role")
+def admin_role(body: RoleBody, request: Request):
+    need(request, "admin")
+    if body.email.strip().lower() == request.state.user:
+        raise HTTPException(400, "you cannot change your own role")
+    res = auth.set_role(body.email, body.role, by=request.state.user)
+    if res == "bad_role":
+        raise HTTPException(400, "unknown role")
+    if res == "no_user":
+        raise HTTPException(404, "no such user")
+    return {"ok": True, "changed": res == "ok"}
+
+
 # ───────────────────────── page ─────────────────────────
 @app.get("/")
 def index():
@@ -277,5 +556,6 @@ def index():
 
 
 @app.exception_handler(psycopg2.Error)
-def db_error(_, exc: psycopg2.Error):
+def db_error(request: Request, exc: psycopg2.Error):
+    log.error("database error on %s: %s %s", request.url.path, type(exc).__name__, str(exc).strip()[:300])
     return JSONResponse({"detail": "database error", "code": exc.pgcode}, status_code=500)

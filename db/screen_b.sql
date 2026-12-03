@@ -136,7 +136,10 @@ LANGUAGE sql STABLE AS $$
            o.pos_x_impr / NULLIF(o.impressions, 0) AS p0, c.pos_x_impr / NULLIF(c.impressions, 0) AS p1
     FROM (SELECT * FROM mart.gsc_page_weekly, p WHERE week_start = p.w1) c
     FULL JOIN (SELECT * FROM mart.gsc_page_weekly, p WHERE week_start = p.w0) o USING (page)),
-  top AS (SELECT * FROM g ORDER BY c1 - c0, c0 DESC, page LIMIT p_limit)
+  top AS (SELECT * FROM g ORDER BY c1 - c0, c0 DESC, page LIMIT p_limit),
+  -- file name of every page shown this week, computed once (was one regex pass per row: ~400 ms)
+  fn AS MATERIALIZED (SELECT w.page, w.clicks, regexp_replace(w.page, '^.*/', '') AS f
+                      FROM mart.gsc_page_weekly w, p WHERE w.week_start = p.w1)
   SELECT t.page, mart.page_areas(t.page), t.c0, t.c1, t.c1 - t.c0, t.i0, t.i1, t.p0, t.p1,
          (SELECT sum(l.sessions) FROM src.ga4_landing_daily l, p
            WHERE l.channel_name = 'Organic Search' AND l.d BETWEEN p.w0 AND p.w0 + 6
@@ -148,11 +151,10 @@ LANGUAGE sql STABLE AS $$
          n.page, n.clicks
   FROM top t
   LEFT JOIN LATERAL (
-    SELECT w.page, w.clicks FROM mart.gsc_page_weekly w, p
-    WHERE w.week_start = p.w1 AND w.page <> t.page
+    SELECT fn.page, fn.clicks FROM fn
+    WHERE fn.f = regexp_replace(t.page, '^.*/', '') AND fn.page <> t.page
       AND regexp_replace(t.page, '^.*/', '') <> ''
-      AND regexp_replace(w.page, '^.*/', '') = regexp_replace(t.page, '^.*/', '')
-    ORDER BY w.clicks DESC LIMIT 1) n ON true
+    ORDER BY fn.clicks DESC, fn.page LIMIT 1) n ON true
   ORDER BY t.c1 - t.c0, t.c0 DESC, t.page
 $$;
 

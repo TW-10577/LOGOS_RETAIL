@@ -12,7 +12,11 @@
 
 [ga4]
 property_id = "289742651"               # from the GA4 exploration links in トップバナー調査 (a236010p289742651)
-jobs = ["area", "landing"]               # area = 通販5カテゴリ集計 全体; landing = organic landing pages (screen B). Later: "referral", "sale_pages", "funnel"
+jobs = ["area", "landing", "referral"]   # area = 通販5カテゴリ集計 全体; landing = organic landing pages (screen B);
+                                         # referral = AI traffic (AIRAWデータ). Later: "sale_pages", "funnel"
+# Channel dimension: the client's group 「チャネルグループ（AI流入あり）」 (FR-05), as in the workbook exports.
+channel_dimension = "sessionCustomChannelGroup:12080132152"
+ai_channel = "AI Traffic"                # its AI channel = the rows of AIRAWデータ
 backfill_from = "2024-07-01"            # same start as the sales history (D-34)
 
 # How a page is assigned to an area (PC, DIY…). The rules are 集計定義 of 通販5カテゴリ集計.
@@ -31,8 +35,6 @@ top_page_urls = ["https://www.dospara.co.jp/"]
 # Product-detail pages, for "clicks from a sale page to a product page". TO CONFIRM (handover X8 / J5).
 product_page_regex = "detail_prime|/MC[0-9A-Za-z-]+\\.html"
 
-ai_source_regex = "chatgpt|openai|gemini|bard|copilot|claude|perplexity|deepseek|grok|felo|genspark"
-
 hourly_token_reserve = 1000             # stop / pause before the quota runs out
 pace_quota = true                       # backfill: sleep until the next hour when the hourly quota is low
 
@@ -44,8 +46,13 @@ archive_all_queries = true              # GSC deletes data after 16 months; this
 keywords = ["パソコン", "ゲーミングpc", "pcパーツ", "グラフィックボード"]
 
 [schedule]
-ga4_lookback_days = 3                   # re-pull D-1..D-3 each day: GA4 keeps correcting for ~48 h
+ga4_lookback_days = 4                   # re-pull D-1..D-4 each day: GA4 keeps correcting for 2–3 days (FR-02)
 gsc_lookback_days = 7                   # GSC final data lags ~3 days; re-pull a week
+
+[alert]
+# FR-25: after each daily run, problems are posted here as {"text": "..."} (Teams / Slack incoming
+# webhook). Leave empty to only log them and show them on the dashboard. Or set ALERT_WEBHOOK_URL in .env.
+# webhook_url = ""
 
 # Sale pages: with a database they come from dim.campaign_page (url + start/end date).
 # Only for --dry-run:

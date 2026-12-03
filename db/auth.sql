@@ -19,6 +19,32 @@ CREATE TABLE IF NOT EXISTS auth.app_user (
   created_at  timestamptz NOT NULL DEFAULT now(),
   changed_at  timestamptz                                  -- last password change
 );
+-- Roles (requirements §3 / NFR-03). New accounts can only view; an admin raises them
+-- (webapp/users.py role EMAIL ROLE, or the 設定・データ確認 page).
+--   viewer        閲覧          read every screen
+--   analyst       分析          + annotate (SEO推進課)
+--   target_owner  目標担当      + enter / revise monthly targets (小和口様)
+--   editor        レポート編集  + targets and definitions: channel mapping, category rules (小野様)
+--   admin         管理者        everything, and gives roles (LOGOS team)
+ALTER TABLE auth.app_user ADD COLUMN IF NOT EXISTS role text NOT NULL DEFAULT 'viewer';
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'app_user_role_check') THEN
+    ALTER TABLE auth.app_user ADD CONSTRAINT app_user_role_check
+      CHECK (role IN ('viewer', 'analyst', 'target_owner', 'editor', 'admin'));
+  END IF;
+END $$;
+
+-- Who gave which role to whom.
+CREATE TABLE IF NOT EXISTS auth.role_change (
+  change_id   bigserial   PRIMARY KEY,
+  changed_at  timestamptz NOT NULL DEFAULT now(),
+  changed_by  text        NOT NULL,                        -- admin email, or 'users.py'
+  email       text        NOT NULL,
+  old_role    text,
+  new_role    text        NOT NULL
+);
+
 COMMENT ON TABLE auth.app_user IS 'Dashboard logins (website signup or webapp/users.py). Passwords are scrypt hashes only.';
 
 CREATE TABLE IF NOT EXISTS auth.setting (
@@ -38,6 +64,8 @@ BEGIN
     EXECUTE 'GRANT USAGE ON SCHEMA auth TO dashboard_auth';
     EXECUTE 'GRANT SELECT, INSERT, UPDATE, DELETE ON auth.app_user TO dashboard_auth';
     EXECUTE 'GRANT SELECT, UPDATE ON auth.setting TO dashboard_auth';
+    EXECUTE 'GRANT SELECT, INSERT ON auth.role_change TO dashboard_auth';
+    EXECUTE 'GRANT USAGE ON SEQUENCE auth.role_change_change_id_seq TO dashboard_auth';
   END IF;
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'dashboard_reader') THEN
     EXECUTE 'REVOKE ALL ON SCHEMA auth FROM dashboard_reader';

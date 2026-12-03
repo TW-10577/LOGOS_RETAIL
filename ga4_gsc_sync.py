@@ -46,6 +46,17 @@ DEFAULT_CHANNEL_CLASS = {
     "Paid Video": "Paid",
 }
 
+# FR-05: the client's channel group 「チャネルグループ（AI流入あり）」, the same one as the workbook's
+# GA4 exports (checked 2026-12-02: 11/19 total and 11/20 Organic/Direct/Paid shares match).
+# Organic Search and Direct are identical to GA4's default group; Paid and "AI Traffic" are not.
+DEFAULT_CHANNEL_DIM = "sessionCustomChannelGroup:12080132152"
+AI_CHANNEL = "AI Traffic"
+
+
+def channel_dim(cfg) -> str:
+    return cfg.get("ga4.channel_dimension", DEFAULT_CHANNEL_DIM)
+
+
 MAX_REGEX_LEN = 1000  # long alternations are split into several OR-ed filters
 
 
@@ -464,7 +475,7 @@ def ga4_area_channel(ga: GA4, sink, cfg: Config, d_from, d_to):
     # config [ga4] areas = [...] once their definition is agreed with the SEO team.
     for area in cfg.get("ga4.areas", ["全体"]):
         flt = None if area == "全体" else area_filter(ga, rules, area, page_dim)
-        rows = ga.report(["date", "sessionDefaultChannelGroup"], ["sessions", "ecommercePurchases"],
+        rows = ga.report(["date", channel_dim(cfg)], ["sessions", "ecommercePurchases"],
                          d_from, d_to, flt, f"area/channel {area}")
         n += sink.write("src.ga4_area_channel_daily",
                         [{"d": ga4_date(r[0]), "area": area, "channel_name": r[1],
@@ -479,10 +490,11 @@ def ga4_area_channel(ga: GA4, sink, cfg: Config, d_from, d_to):
 
 
 def ga4_referral(ga: GA4, sink, cfg: Config, d_from, d_to):
-    """AIRAWデータ: sessions and purchases from AI services, per day × source / medium."""
-    pattern = cfg.get("ga4.ai_source_regex",
-                      r"chatgpt|openai|gemini|bard|copilot|claude|perplexity|deepseek|grok|felo|genspark")
-    flt = ga.f_string("sessionSource", pattern, "PARTIAL_REGEXP", case_sensitive=False)
+    """AIRAWデータ (FR-01c): sessions and purchases of the channel "AI Traffic" of the client's channel
+    group, per day × source / medium — the same rows as the workbook's export (11/1: all 10 rows,
+    1,361 sessions / 28 purchases, incl. "chatgpt / cpc" and "perplexity / (not set)").
+    Brands are assigned in the database (dim.ai_source_rule), not here."""
+    flt = ga.f_string(channel_dim(cfg), cfg.get("ga4.ai_channel", AI_CHANNEL))
     rows = ga.report(["date", "sessionSourceMedium"], ["sessions", "ecommercePurchases"],
                      d_from, d_to, flt, "AI referrals")
     return sink.write("src.ga4_referral_daily",
@@ -494,7 +506,7 @@ def ga4_referral(ga: GA4, sink, cfg: Config, d_from, d_to):
 def ga4_landing(ga: GA4, sink, cfg: Config, d_from, d_to):
     """Screen B (F1): organic-search sessions and purchases per day × landing page (path, no query
     string). Organic only, to keep the page list small enough to avoid GA4's '(other)' row."""
-    flt = ga.f_string("sessionDefaultChannelGroup", "Organic Search")
+    flt = ga.f_string(channel_dim(cfg), "Organic Search")   # identical in the default group
     rows = ga.report(["date", "landingPage"], ["sessions", "ecommercePurchases"], d_from, d_to, flt,
                      "organic landing pages")
     return sink.write("src.ga4_landing_daily",
@@ -531,7 +543,7 @@ def ga4_sale_pages(ga: GA4, sink, cfg: Config, d_from, d_to):
                        ga.f_in("pagePath", paths), "sale pages: viewed"):
         put(r[1], ga4_date(r[0]), sessions=int(r[2]), active_users=int(r[3]))
 
-    for r in ga.report(["date", "landingPage", "sessionDefaultChannelGroup"], ["sessions", "ecommercePurchases"],
+    for r in ga.report(["date", "landingPage", channel_dim(cfg)], ["sessions", "ecommercePurchases"],
                        d_from, d_to, ga.f_in("landingPage", paths), "sale pages: landing"):
         d, c, s, cv = ga4_date(r[0]), cls.get(r[2]), int(r[3]), int(r[4])
         put(r[1], d, cv=cv, organic_sessions=s if c == "Organic" else 0, paid_sessions=s if c == "Paid" else 0)
@@ -797,14 +809,16 @@ def cmd_daily(cfg, args):
     sink = make_sink(cfg, args)
     today = dt.date.today()
     rc = 0
+    errors: list[str] = []
     try:
         if cfg.get("ga4.property_id"):
-            n = int(cfg.get("schedule.ga4_lookback_days", 3))
+            n = int(cfg.get("schedule.ga4_lookback_days", 4))
             try:
-                run_jobs("ga4", cfg, sink, cfg.get("ga4.jobs", ["area", "sale_pages"]),
+                run_jobs("ga4", cfg, sink, cfg.get("ga4.jobs", ["area", "landing", "referral"]),
                          today - dt.timedelta(days=n), today - dt.timedelta(days=1), chunked=False)
             except Exception as e:  # noqa: BLE001 — one source failing must not stop the other
                 rc = 1
+                errors.append(f"GA4: {e}")
                 log.exception("GA4 daily failed: %s", e)
         if cfg.get("gsc.site_url"):
             n = int(cfg.get("schedule.gsc_lookback_days", 7))
@@ -814,10 +828,43 @@ def cmd_daily(cfg, args):
                 refresh_summaries(sink, today - dt.timedelta(days=n + 2), today - dt.timedelta(days=3))
             except Exception as e:  # noqa: BLE001
                 rc = 1
+                errors.append(f"Search Console: {e}")
                 log.exception("GSC daily failed: %s", e)
+        if getattr(sink, "conn", None) is not None:
+            try:
+                bad = run_checks(cfg, sink, errors)
+                rc = rc or (1 if bad else 0)
+            except Exception as e:  # noqa: BLE001
+                rc = 1
+                log.exception("run checks failed: %s", e)
     finally:
         sink.close()
     return rc
+
+
+def run_checks(cfg, sink, errors) -> list[dict]:
+    """FR-25: checks after every daily run, stored in meta.run_check (shown on the dashboard);
+    warnings and failures are also posted to [alert] webhook_url when one is configured."""
+    with sink.conn, sink.conn.cursor() as cur:
+        cur.execute("SELECT * FROM meta.run_daily_checks(%s)", (errors or None,))
+        cols = [c.name for c in cur.description]
+        results = [dict(zip(cols, r)) for r in cur.fetchall()]
+    bad = [r for r in results if r["status"] != "ok"]
+    for r in results:
+        (log.info if r["status"] == "ok" else log.warning)("check %-18s %-5s %s", r["check_code"], r["status"], r["detail"])
+    url = cfg.get("alert.webhook_url") or os.environ.get("ALERT_WEBHOOK_URL")
+    if bad and url:
+        import urllib.request
+        text = "通販SEOダッシュボード: 日次更新のチェックで問題があります\n" + "\n".join(
+            f"・[{r['status']}] {r['title_ja']}: {r['detail']}" for r in bad)
+        try:
+            req = urllib.request.Request(url, data=json.dumps({"text": text}).encode(),
+                                         headers={"Content-Type": "application/json"})
+            urllib.request.urlopen(req, timeout=20)
+            log.info("alert sent to the webhook (%d issue(s))", len(bad))
+        except Exception as e:  # noqa: BLE001
+            log.error("alert webhook failed: %s", e)
+    return bad
 
 
 def cmd_reconcile(cfg, args):
