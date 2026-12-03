@@ -200,6 +200,32 @@ Writes must be JSON (`Content-Type: application/json`) on top of the SameSite=st
 
 `load_targets.py` (re-importing 月次予算 from the workbook) stops if any month in the file was changed on
 the dashboard, listing them; `--force` overwrites (the history is kept).
+## AI chat ("Ask about the dashboard")
+
+A round robot button at the bottom right of every dashboard page opens a floating chat panel (design taken from the
+SalesPage "Ask about the results" chat). Questions are answered from the dashboard's own data:
+
+1. The page sends the question plus what is on screen (screen, period, comparison, filters) — `VIEW_SCOPE` in `index.html`.
+2. `webapp/chat.py` gives the model a list of read-only look-ups — the same `app.*` functions the screens use, wrapped
+   in `api.py` (`CHAT_TOOLS`) with weeks snapped to Monday and rows / ranges capped — plus an exact `calculate` tool.
+   The model fetches only what the question needs; nothing else in the database is reachable.
+3. The model must use only looked-up numbers, state the period, and say when the data does not show something.
+   Every number in the answer is checked against what was fetched; any it cannot find is shown under the answer
+   as "Numbers not found in the data". The panel also lists which data was used.
+4. Conversations are saved per login in `chat.message` (`db/chat.sql`, written via `dashboard_auth`); each user sees
+   only their own history (History, new chat, delete).
+
+Settings in `.env` (restart the server after changing them):
+
+```bash
+AI_BASE_URL=https://api.openai.com/v1          # OpenAI (Responses API); AI_API=chat for other OpenAI-compatible endpoints
+AI_MODEL=gpt-5.5
+AI_API_KEY=                                      # empty = chat shows "The AI is not set up yet"
+```
+
+The key stays on the server (never sent to the page or logged). Not in the data, so the chat says so when asked:
+user counts (only sessions), referral as its own channel (it is inside "Other"), revenue, site-wide query lists
+(queries exist per page), keywords other than the target keywords.
 
 ## The read layer for the dashboard (`app` schema)
 

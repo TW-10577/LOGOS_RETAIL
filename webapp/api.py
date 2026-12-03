@@ -15,6 +15,7 @@ from __future__ import annotations
 import datetime as dt
 import decimal
 import os
+import uuid
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -29,6 +30,7 @@ from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from pydantic import BaseModel
 
 import auth
+import chat
 
 log = logging.getLogger("uvicorn.error")
 
@@ -548,6 +550,98 @@ def admin_role(body: RoleBody, request: Request):
         raise HTTPException(404, "no such user")
     return {"ok": True, "changed": res == "ok"}
 
+
+# ───────────────────────── AI chat ("Ask about the dashboard") ─────────────────────────
+# The model may only call these read-only look-ups: the same functions as the screens above, with explicit
+# defaults, weeks snapped to their Monday and row counts / ranges capped. Nothing else of the database is reachable.
+def _wk(s: str) -> str:
+    return _monday(_date(s, "week")).isoformat()
+
+
+def _span(f: str, t: str, days: int) -> tuple[str, str]:
+    a, b = _date(f, "from"), _date(t, "to")
+    if b < a:
+        raise HTTPException(400, "to must not be before from")
+    if (b - a).days > days:
+        raise HTTPException(400, f"range is limited to {days} days for this look-up")
+    return a.isoformat(), b.isoformat()
+
+
+CHAT_TOOLS = {
+    "dashboard_overview": lambda: meta(),
+    "traffic_by_channel": lambda grain, start: a_channels(grain, start),
+    "traffic_by_channel_range": lambda **k: a_range(k["from"], k["to"]),
+    "daily_sessions": lambda channel="Organic", **k: a_trend(*_span(k["from"], k["to"], 120), channel),
+    "month_forecast": lambda asof: a_forecast(asof),
+    "fiscal_year_progress": lambda asof: a_progress(asof),
+    "weekly_rule_checks": lambda week: a_rules(_wk(week)),
+    "search_totals": lambda week, compare="prev": b_totals(_wk(week), compare),
+    "brand_vs_nonbrand": lambda week, compare="prev": b_brand(_wk(week), compare),
+    "pages_click_change": lambda week, compare="prev", limit=20: b_pages(_wk(week), compare, max(1, min(int(limit), 50))),
+    "page_queries": lambda page, week, compare="prev", limit=20: b_queries(page, _wk(week), compare, max(1, min(int(limit), 30))),
+    "monthly_search_trend": lambda: b_monthly(),
+    "events": lambda **k: events(*_span(k["from"], k["to"], 731)),
+    "target_keywords": lambda grain, start, team=None: c_keywords(grain, start, team),
+    "keyword_trend": lambda keyword_id, grain, **k: c_trend(int(keyword_id), grain, *_span(k["from"], k["to"], 731)),
+    "keyword_movers": lambda week: c_movers(_wk(week)),
+}
+
+
+class ChatBody(BaseModel):
+    question: str = ""
+    chat_id: str | None = None
+    lang: str = "ja"
+    context: dict = {}
+
+
+def _chat_id(s: str | None) -> str | None:
+    if s is None:
+        return None
+    try:
+        return str(uuid.UUID(s))
+    except ValueError:
+        raise HTTPException(400, "bad chat_id")
+
+
+@app.get("/api/chat/status")
+def chat_status():
+    return chat.info()
+
+
+@app.post("/api/chat")
+def chat_ask(body: ChatBody, request: Request):
+    user = request.state.user
+    question = body.question.strip()
+    if not question:
+        raise HTTPException(400, "empty question")
+    if len(question) > 1000:
+        raise HTTPException(400, "question is limited to 1000 characters")
+    if not chat.configured():
+        return JSONResponse({"detail": "not_configured"}, status_code=503)
+    lang = "en" if body.lang == "en" else "ja"
+    cid = _chat_id(body.chat_id) or chat.new_chat_id()
+    history = [{"role": m["role"], "content": m["content"]} for m in chat.messages_of(user, cid)]
+    context = {k: body.context.get(k) for k in ("screen", "params", "defaults") if k in body.context}
+    try:
+        res = chat.answer(question, lang, context, history, CHAT_TOOLS)
+    except chat.ChatError as e:
+        return JSONResponse({"detail": "ai_error", "message": str(e), "chat_id": cid}, status_code=502)
+    chat.save(user, cid, "user", question, {"context": context, "lang": lang})
+    meta_ = {"used": res["used"], "unverified": res["unverified"], "model": chat.MODEL, "prompt": chat.PROMPT_VERSION}
+    chat.save(user, cid, "assistant", res["answer"], meta_)
+    return {"chat_id": cid, "answer": res["answer"], **meta_}
+
+
+@app.get("/api/chat/history")
+def chat_history(request: Request, chat_id: str | None = None):
+    user = request.state.user
+    cid = _chat_id(chat_id)
+    return chat.messages_of(user, cid) if cid else chat.conversations(user)
+
+
+@app.delete("/api/chat/history")
+def chat_delete(request: Request, chat_id: str):
+    return {"deleted": chat.delete(request.state.user, _chat_id(chat_id))}
 
 # ───────────────────────── page ─────────────────────────
 @app.get("/")

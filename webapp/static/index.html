@@ -756,6 +756,94 @@ td.bcell{min-width:150px}
 .apane .group-h{margin:16px 0 8px}.apane > section:not(.panel){margin-top:22px}.apane > .group-h:first-child{margin-top:4px}
 td.ytd,th.ytd{border-left:1px solid var(--line)}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ───────── AI chat (design of the SalesPage "Ask about the results" chat, in the dashboard's colours) ───────── */
+:root{--chat-head:#011976;--chat-bot-bg:#F6F8FD;--chat-bot-line:#DCE3F4}
+:root[data-theme="dark"]{--chat-head:#0B1A5C;--chat-bot-bg:#141C38;--chat-bot-line:#2A3560}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--chat-head:#0B1A5C;--chat-bot-bg:#141C38;--chat-bot-line:#2A3560}}
+.chat-fab{position:fixed;right:24px;bottom:24px;z-index:50;width:58px;height:58px;border:0;border-radius:50%;display:grid;place-items:center;background:var(--chat-head);color:#fff;box-shadow:0 8px 24px rgba(1,25,118,.32);cursor:pointer;transition:transform .2s,box-shadow .2s}
+.chat-fab:hover{transform:translateY(-2px);box-shadow:0 12px 30px rgba(1,25,118,.4)}
+.chat-fab[hidden],.chat[hidden]{display:none!important}
+.robot{width:38px;height:38px;color:#fff;overflow:visible}
+.robot-face{fill:var(--chat-head)}
+.robot-eyes circle{fill:#7ee2b8}.robot-mouth{stroke:#7ee2b8}
+.robot-light{fill:#7ee2b8;animation:robot-glow 2.4s infinite ease-in-out}
+.robot-eyes{transform-origin:32px 30px;animation:robot-blink 4.5s infinite}
+.chat-fab:hover .robot{animation:robot-wave .6s ease-in-out}
+@keyframes robot-blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@keyframes robot-glow{0%,100%{opacity:.55}50%{opacity:1}}
+@keyframes robot-wave{0%,100%{transform:rotate(0)}30%{transform:rotate(-10deg)}70%{transform:rotate(10deg)}}
+.chat{position:fixed;right:24px;bottom:24px;z-index:60;width:min(440px,calc(100vw - 48px));height:min(680px,calc(100vh - 48px));display:flex;flex-direction:column;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:18px;box-shadow:0 24px 60px rgba(1,25,118,.22),0 4px 12px rgba(1,25,118,.08);overflow:hidden;font-family:var(--sans)}
+.chat-head{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;height:56px;padding:0 12px 0 14px;background:var(--chat-head);color:#fff}
+.chat-head-l,.chat-head-r{display:flex;align-items:center;gap:8px;min-width:0}
+.chat-head strong{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat-hist-btn{flex:none;display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.3);background:transparent;color:#fff;padding:4px 10px;border-radius:999px;font:inherit;font-size:13px;cursor:pointer}
+.chat-hist-btn:hover,.chat.side-open .chat-hist-btn{background:rgba(255,255,255,.16)}
+.chat-x{display:grid;place-items:center;border:0;background:rgba(255,255,255,.12);color:#fff;width:30px;height:30px;border-radius:50%;font-size:20px;line-height:1;cursor:pointer}
+.chat-x:hover{background:rgba(255,255,255,.24)}
+.chat-body{flex:1;min-height:0;display:flex;position:relative}
+.chat-main{flex:1;min-width:0;display:flex;flex-direction:column}
+.chat-side{position:absolute;inset:0 auto 0 0;z-index:2;width:min(290px,85%);display:none;flex-direction:column;gap:4px;padding:12px 10px;background:var(--panel);border-right:1px solid var(--line);box-shadow:8px 0 24px rgba(1,25,118,.12)}
+.chat.side-open .chat-side{display:flex}
+.chat-side-h{margin:2px 6px 6px;font-size:11.5px;font-weight:600;color:var(--sub);text-transform:uppercase;letter-spacing:.06em}
+.chat-list{list-style:none;margin:0;padding:0;overflow-y:auto;flex:1}
+.chat-list li{display:flex;align-items:center;border-radius:8px}
+.chat-list li:hover{background:var(--soft)}
+.chat-item{flex:1;min-width:0;text-align:left;border:0;background:transparent;color:var(--ink);padding:8px 10px;border-radius:8px;font:inherit;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.chat-item.active{background:var(--sel);font-weight:600}
+.chat-del{flex:none;border:0;background:transparent;color:var(--sub);width:26px;height:26px;border-radius:6px;font-size:16px;cursor:pointer;opacity:0}
+.chat-list li:hover .chat-del,.chat-del:focus-visible{opacity:1}
+.chat-del:hover{color:var(--red-ink);background:var(--red-soft)}
+.chat-none{padding:8px 10px;font-size:13px;color:var(--sub)}
+.chat-log{flex:1;overflow-y:auto;padding:18px 16px;display:flex;flex-direction:column;gap:14px;background:var(--bg)}
+.chat-log.empty{justify-content:center}
+.chat-hello{text-align:center;padding:0 6px 10px}
+.hello-bot{display:inline-grid;place-items:center;width:72px;height:72px;margin-bottom:12px;border-radius:50%;background:var(--chat-head)}
+.hello-bot .robot{width:46px;height:46px}
+.chat-hello h2{margin:0 0 6px;font-family:var(--serif);font-size:26px;font-weight:400;color:var(--hi)}
+.chat-hello p{margin:0 0 18px;color:var(--sub);font-size:14px}
+.chat-hello .chat-off{margin:0 auto 16px;max-width:340px;padding:9px 12px;border-radius:10px;background:var(--amber-soft);color:var(--amber-ink);font-size:13px}
+.chat-suggest{display:flex;flex-direction:column;align-items:center;gap:8px}
+.chat-suggest button{border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 14px;border-radius:999px;font:inherit;font-size:13.5px;cursor:pointer;max-width:100%}
+.chat-suggest button:hover:not(:disabled){border-color:var(--navy);background:var(--soft)}
+.chat-suggest button:disabled{opacity:.5;cursor:default}
+.cmsg{display:flex;gap:8px;max-width:92%}
+.cmsg.me{align-self:flex-end}
+.cmsg.bot{align-self:flex-start}
+.cav{flex:none;width:30px;height:30px;border-radius:50%;background:var(--chat-head);display:grid;place-items:center;margin-top:2px}
+.cav .robot{width:20px;height:20px;animation:none}.cav .robot *{animation:none}
+.cwrap{min-width:0}
+.cbubble{padding:10px 14px;border-radius:16px;font-size:14.5px;line-height:1.6;overflow-wrap:anywhere}
+.cmsg.me .cbubble{background:var(--chat-head);color:#fff;border-bottom-right-radius:4px;white-space:pre-wrap}
+.cmsg.bot .cbubble{background:var(--panel);border:1px solid var(--line);border-bottom-left-radius:4px}
+.cbubble.ai{background:var(--chat-bot-bg)!important;border-color:var(--chat-bot-line)!important}
+.cbubble.ai p{margin:0 0 6px}.cbubble.ai p:last-child{margin-bottom:0}
+.cbubble.ai ul{margin:4px 0 8px;padding-left:18px}.cbubble.ai li{margin:2px 0}
+.cbubble.ai h4{margin:10px 0 4px;font-size:13px;font-weight:600;color:var(--hi)}
+.cbubble.ai b{color:var(--hi)}
+.cbubble.thinking{display:flex;align-items:center;gap:10px;color:var(--sub);font-size:13.5px}
+.cbubble.err{background:var(--red-soft)!important;border-color:var(--red-line)!important;color:var(--red-ink)}
+.chat-retry{display:block;margin-top:6px;border:1px solid var(--red-line);background:var(--panel);color:var(--red-ink);border-radius:999px;padding:3px 12px;font:inherit;font-size:12.5px;cursor:pointer}
+.typing{display:inline-flex;gap:4px}
+.typing span{width:7px;height:7px;border-radius:50%;background:var(--sub);animation:chat-dot 1.2s infinite ease-in-out}
+.typing span:nth-child(2){animation-delay:.15s}.typing span:nth-child(3){animation-delay:.3s}
+@keyframes chat-dot{0%,80%,100%{opacity:.3;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+.cused{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:6px 2px 0;font-size:11.5px;color:var(--sub)}
+.cused span{margin-right:2px}
+.cused i{font-style:normal;border:1px solid var(--line);border-radius:999px;padding:0 7px;background:var(--panel)}
+.cunv{margin:5px 2px 0;font-size:12px;color:var(--amber-ink)}
+.chat-form{flex:none;display:flex;align-items:flex-end;gap:8px;margin:8px 12px 6px;padding:6px 6px 6px 14px;border:1px solid var(--line);border-radius:14px;background:var(--panel);box-shadow:var(--shadow-sm)}
+.chat-form:focus-within{border-color:var(--navy)}
+.chat-form textarea{flex:1;min-width:0;border:0;outline:0;resize:none;background:transparent;color:var(--ink);font:inherit;font-size:14.5px;line-height:1.5;padding:7px 0;max-height:140px}
+.chat-send{flex:none;width:38px;height:38px;border:0;border-radius:10px;display:grid;place-items:center;background:var(--chat-head);color:#fff;cursor:pointer}
+.chat-send:disabled{background:var(--line);color:var(--sub);cursor:default}
+@media (max-width:640px){
+  .chat{right:0;bottom:0;width:100vw;height:100dvh;border-radius:0;border:0}
+  .chat-fab{right:16px;bottom:16px}
+  .chat-hist-btn span{display:none}
+}
+@media (prefers-reduced-motion: reduce){.robot,.robot-eyes,.robot-light{animation:none!important}}
+.cbubble.ai code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--soft);border:1px solid var(--line);border-radius:5px;padding:0 4px}
 </style>
 </head>
 <body>
@@ -773,6 +861,32 @@ td.ytd,th.ytd{border-left:1px solid var(--line)}
   </nav>
   <div class="mainwrap"><div class="topbar"><div class="lang" role="group" aria-label="Language / 言語" data-raw><button id="lang-en" type="button" lang="en" aria-label="English" aria-pressed="false">EN</button><button id="lang-ja" type="button" lang="ja" aria-label="日本語" aria-pressed="true">JP</button></div><div class="profile" id="profile"><button id="profile-btn" class="profile-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="profile-menu" aria-label="アカウント / Account"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg></button><div id="profile-menu" class="profile-menu" hidden><div class="pm-acct"><div class="avatar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg></div><div class="acct-text"><span id="acct-title" class="acct-title">アカウント</span><span id="who" class="who" data-raw></span></div></div><div class="pm-row"><svg class="pi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18" /><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/></svg><span id="theme-label" class="st-label" data-raw>テーマ</span><button id="theme-toggle" class="tswitch" type="button" role="switch" aria-checked="false" aria-label="Dark mode / ダークモード" data-raw><span class="knob"><svg class="ts-sun" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="ts-moon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></span></button></div><button id="pw-btn" class="pm-row" type="button"><svg class="pi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span id="pw-label">パスワード変更</span></button><button id="logout" class="pm-row logout" type="button"><svg class="pi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg><span id="logout-label">ログアウト</span></button></div></div></div><main id="view"><div class="skeleton"></div></main></div>
 </div>
+<!-- AI chat: round button (every page) → floating panel. Logic: webapp/chat.py; design follows the SalesPage "Ask about the results" chat. -->
+<button id="chat-open" class="chat-fab" type="button" aria-label="Ask about the dashboard" aria-controls="chat" aria-expanded="false"><svg class="robot" viewBox="0 0 64 64" aria-hidden="true"><line x1="32" y1="6" x2="32" y2="14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle class="robot-light" cx="32" cy="5" r="4"/><rect x="10" y="14" width="44" height="36" rx="12" fill="currentColor"/><rect x="4" y="26" width="6" height="12" rx="3" fill="currentColor"/><rect x="54" y="26" width="6" height="12" rx="3" fill="currentColor"/><rect class="robot-face" x="16" y="21" width="32" height="22" rx="8"/><g class="robot-eyes"><circle cx="25" cy="30" r="3.6"/><circle cx="39" cy="30" r="3.6"/></g><path class="robot-mouth" d="M25 36.5q7 5 14 0" fill="none" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+<section id="chat" class="chat" hidden aria-label="Ask about the dashboard" data-raw>
+  <div class="chat-head">
+    <div class="chat-head-l">
+      <button id="chat-hist" class="chat-hist-btn" type="button" aria-expanded="false" aria-controls="chat-side"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg><span id="chat-hist-l">History</span></button>
+    </div>
+    <div class="chat-head-r">
+      <button id="chat-new" class="chat-x" type="button" title="New chat" aria-label="New chat"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button id="chat-close" class="chat-x" type="button" aria-label="Close">×</button>
+    </div>
+  </div>
+  <div class="chat-body">
+    <nav id="chat-side" class="chat-side" aria-label="Chat history">
+      <div class="chat-side-h" id="chat-side-h">History</div>
+      <ul id="chat-list" class="chat-list"></ul>
+    </nav>
+    <div class="chat-main">
+      <div id="chat-log" class="chat-log empty" aria-live="polite"></div>
+      <form id="chat-form" class="chat-form">
+        <textarea id="chat-q" rows="1" maxlength="1000" autocomplete="off"></textarea>
+        <button id="chat-send" class="chat-send" type="submit" disabled aria-label="Send"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 20.5 21 12 3 3.5l2.2 7L14 12l-8.8 1.5z"/></svg></button>
+      </form>
+    </div>
+  </div>
+</section>
 <aside class="drawer" id="drawer" hidden aria-label="要因のサマリー"></aside>
 
 <script>
@@ -781,6 +895,7 @@ td.ytd,th.ytd{border-left:1px solid var(--line)}
 const $view = document.getElementById("view");
 const $drawer = document.getElementById("drawer");
 let META = null;
+let VIEW_SCOPE = {screen: "top"};   // the period and filters on screen; the AI chat sends it with each question
 
 let renderSeq = 0;   // bumped by every render(); a response for an older render is dropped so it cannot overwrite a newer page
 // Writes: JSON POST. Returns {ok, status, data}; never throws for an HTTP error (the caller shows it).
@@ -1022,6 +1137,7 @@ function bindGo(route, extra) { $view.querySelectorAll("[data-go]").forEach((b) 
 // ───────── TOP ─────────
 async function viewTop() {
   const d = META.defaults;
+  VIEW_SCOPE = {screen: "top", traffic_week: d.a_week, keyword_week: d.c_week, forecast_asof: d.asof};
   const [ch, mv, fc] = await Promise.all([api("a/channels", {grain: "week", start: d.a_week}), api("c/movers", {week: d.c_week}), api("a/forecast", {asof: d.asof})]);
   const all = ch.find((r) => r.channel_class === "ALL") || {};
   const org = ch.find((r) => r.channel_class === "Organic") || {};
@@ -1099,6 +1215,7 @@ async function viewA(p) {
   const asof = clamp(p.asof || d.asof, asofMin, asofMax);
   const TABS = [["overview", "概要"], ["factors", "要因"], ["forecast", "着地・進捗"], ["ai", "AI流入"]];
   let tab = TABS.some(([k]) => k === p.tab) ? p.tab : pendingScroll === "fc" || pendingScroll === "months" ? "forecast" : pendingScroll === "drivers" ? "factors" : "overview";
+  VIEW_SCOPE = {screen: "a", grain, start, end, chart_channel: channel, tab, forecast_asof: asof, compare_drivers: dc};
   const [rows, trend, fc, prog, rules, ai, aiDaily, drivers, fw, months] = await Promise.all([
     grain === "range" ? api("a/range", {from: start, to: end}) : api("a/channels", {grain, start}), api("a/trend", {from: trendFrom, to: trendTo, channel}),
     api("a/forecast", {asof}), api("a/progress", {asof}), api("a/rules", {week: ruleWeek}),
@@ -1337,6 +1454,7 @@ async function viewB(p) {
   const lyMissing = addDays(week, -364) < GB.first_date;
   const compare = p.compare || (lyMissing ? "prev" : setting("compare_default") || "ly");
   const filter = p.filter || "all";
+  VIEW_SCOPE = {screen: "b", week, week_end: addDays(week, 6), compare, page_filter: filter, ...(p.page ? {selected_page: p.page} : {})};
   const [tot, brand, pagesAll, monthly] = await Promise.all([api("b/totals", {week, compare}), api("b/brand", {week, compare}), api("b/pages", {week, compare, limit: 40}), api("b/monthly")]);
   const gone = pagesAll.filter((g) => g.clicks_cur === 0);
   const moved = pagesAll.filter((g) => g.status === "moved" && goneThatWeek(g));   // moved by that week
@@ -1457,6 +1575,7 @@ async function viewC(p) {
   const team = p.team || "PC";
   const sort = p.sort || "default";
   const only = p.only || "all";
+  VIEW_SCOPE = {screen: "c", grain, start, team, only, sort, ...(p.kw ? {keyword_id: Number(p.kw)} : {})};
   let rows = await api("c/keywords", {grain, start, team});
   const kid = Number(p.kw) || (rows[0] && rows[0].keyword_id);
   const kw = rows.find((r) => r.keyword_id === kid) || rows[0] || {};
@@ -2102,6 +2221,7 @@ function setLang(l) {
   document.querySelector("nav.side .side-links").innerHTML = NAV_HTML;
   translateDom(document.querySelector("nav.side .side-links"));
   render();
+  chatLang();
 }
 
 // ───────── router ─────────
@@ -2180,6 +2300,171 @@ document.getElementById("logout").onclick = async () => {
   try { await fetch("/api/logout", {method: "POST"}); } finally { location.replace("/login"); }
 };
 translateDom(document.querySelector("nav.side"));
+// ───────── AI chat ("Ask about the dashboard"; server side: webapp/chat.py) ─────────
+const CHAT_ROBOT = document.querySelector("#chat-open .robot").outerHTML;
+const CT = {
+  ja: {title: "ダッシュボードに質問", hist: "履歴", histH: "これまでの会話", newChat: "新しい会話", close: "閉じる",
+       hi: "ご用件をどうぞ",
+       ph: "例：オーガニックが目標未達の理由は？", send: "送信",
+       thinking: "データを確認しています…", used: "参照したデータ", unverified: "データで確認できなかった数値：", empty: "まだ会話はありません。",
+       del: "削除", off: "AIはまだ設定されていません（管理者が .env に AI_API_KEY を設定すると使えます）。", err: "回答できませんでした：", retry: "もう一度",
+       open: "ダッシュボードに質問", screens: {top: "トップ", a: "A. 集客サマリー", b: "B. 要因分析", c: "C. キーワード"},
+       sug: {top: ["今週の状況をまとめて", "オーガニックが目標に届かない理由は？", "今月の着地見込みは？"],
+             a: ["どのチャネルが一番よかった？", "オーガニックを今月と先月で比べて", "目標未達のチャネルは？"],
+             b: ["オーガニックのクリックが減った理由は？", "クリックが最も減ったページ上位5件は？", "改善が必要なページは？"],
+             c: ["順位が下がったキーワードは？", "表示回数が多くCTRが低いキーワードは？", "目標順位に届いていないキーワードは？"]}},
+  en: {title: "Ask about the dashboard", hist: "History", histH: "Conversations", newChat: "New chat", close: "Close",
+       hi: "How can I help you?",
+       ph: "e.g. Why is organic behind target this week?", send: "Send",
+       thinking: "Looking up the data…", used: "Data used", unverified: "Numbers not found in the data: ", empty: "No conversations yet.",
+       del: "Delete", off: "The AI is not set up yet (an admin adds AI_API_KEY to .env to switch it on).", err: "Could not answer: ", retry: "Try again",
+       open: "Ask about the dashboard", screens: {top: "Top", a: "A. Traffic summary", b: "B. Cause analysis", c: "C. Keywords"},
+       sug: {top: ["Summarise this week", "Why is organic behind target?", "What is this month's forecast?"],
+             a: ["Which channel performed best?", "Compare organic this month and last month", "Which channels missed target?"],
+             b: ["Why did organic clicks fall?", "Top 5 pages with the biggest click loss", "Which pages need SEO improvement?"],
+             c: ["Which keywords dropped in rank?", "Which keywords have high impressions but low CTR?", "Which keywords are behind their target rank?"]}},
+};
+const TOOL_LABEL = {
+  dashboard_overview: ["データの更新日", "Data freshness"], traffic_by_channel: ["チャネル別の集客", "Traffic by channel"],
+  traffic_by_channel_range: ["期間指定の集客", "Traffic for a range"], daily_sessions: ["日別セッション", "Daily sessions"],
+  month_forecast: ["着地見込み", "Month-end forecast"], fiscal_year_progress: ["期の進捗", "Fiscal-year progress"],
+  weekly_rule_checks: ["判断条件", "Weekly rules"], search_totals: ["検索全体", "Search totals"], brand_vs_nonbrand: ["指名／指名以外", "Brand vs non-brand"],
+  pages_click_change: ["ページ別クリック増減", "Pages by click change"], page_queries: ["ページの検索語", "Page queries"],
+  monthly_search_trend: ["月別の検索推移", "Monthly search trend"], events: ["出来事", "Events"], target_keywords: ["注力キーワード", "Target keywords"],
+  keyword_trend: ["キーワード推移", "Keyword trend"], keyword_movers: ["キーワードの上昇・下降", "Keyword movement"], calculate: ["計算", "Calculation"],
+};
+const $chat = document.getElementById("chat"), $chatOpen = document.getElementById("chat-open"), $chatLog = document.getElementById("chat-log"),
+      $chatQ = document.getElementById("chat-q"), $chatSend = document.getElementById("chat-send"), $chatList = document.getElementById("chat-list");
+const CHAT = {id: null, busy: false, status: null, msgs: []};
+const ct = () => CT[LANG === "en" ? "en" : "ja"];
+
+function chatContext() {
+  const r = VIEW_SCOPE.screen || "top";
+  return {screen: CT.en.screens[r] || "Top", params: VIEW_SCOPE,
+          defaults: META ? {...META.defaults, freshness: META.freshness.map((f) => ({source: f.source, last_date: f.last_date}))} : {}};
+}
+// Small, safe Markdown: escape first, then **bold**, headings and "- " lists.
+function chatMd(text) {
+  const lines = esc(text).split(/\n/), out = [];
+  let list = false;
+  for (let ln of lines) {
+    ln = ln.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+    ln = ln.replace(/`([^`]+)`/g, "<code>$1</code>");
+    const li = ln.match(/^\s*[-•・*]\s+(.*)$/), h = ln.match(/^\s*#{1,4}\s+(.*)$/);
+    if (li) { if (!list) { out.push("<ul>"); list = true; } out.push(`<li>${li[1]}</li>`); continue; }
+    if (list) { out.push("</ul>"); list = false; }
+    if (h) out.push(`<h4>${h[1]}</h4>`); else if (ln.trim()) out.push(`<p>${ln}</p>`);
+  }
+  if (list) out.push("</ul>");
+  return out.join("");
+}
+function chatBubble(m) {
+  const t = ct(), en = LANG === "en";
+  if (m.role === "user") return `<div class="cmsg me"><div class="cbubble">${esc(m.content)}</div></div>`;
+  if (m.role === "thinking") return `<div class="cmsg bot"><div class="cav">${CHAT_ROBOT}</div><div class="cbubble thinking"><span class="typing"><span></span><span></span><span></span></span>${t.thinking}</div></div>`;
+  if (m.role === "error") return `<div class="cmsg bot"><div class="cav">${CHAT_ROBOT}</div><div class="cbubble err">${esc(m.content)}${m.retry ? `<button type="button" class="chat-retry" data-retry="${esc(m.retry)}">${t.retry}</button>` : ""}</div></div>`;
+  const meta = m.meta || {}, used = (meta.used || []).filter((u) => u.tool !== "calculate");
+  const seen = [...new Set(used.map((u) => (TOOL_LABEL[u.tool] || [u.tool, u.tool])[en ? 1 : 0]))];
+  return `<div class="cmsg bot"><div class="cav">${CHAT_ROBOT}</div><div class="cwrap"><div class="cbubble ai">${chatMd(m.content)}</div>
+    ${seen.length ? `<div class="cused"><span>${t.used}</span>${seen.map((x) => `<i>${esc(x)}</i>`).join("")}</div>` : ""}
+    ${(meta.unverified || []).length ? `<div class="cunv">⚠ ${t.unverified}${meta.unverified.map(esc).join(", ")}</div>` : ""}</div></div>`;
+}
+function chatRender() {
+  const t = ct(), r = VIEW_SCOPE.screen || "top";
+  if (!CHAT.msgs.length) {
+    $chatLog.classList.add("empty");
+    $chatLog.innerHTML = `<div class="chat-hello"><div class="hello-bot">${CHAT_ROBOT}</div><h2>${t.hi}</h2>
+      ${CHAT.status && !CHAT.status.configured ? `<p class="chat-off">${t.off}</p>` : ""}
+      <div class="chat-suggest">${(t.sug[r] || t.sug.top).map((q) => `<button type="button" data-q="${esc(q)}" ${CHAT.busy ? "disabled" : ""}>${esc(q)}</button>`).join("")}</div></div>`;
+  } else {
+    $chatLog.classList.remove("empty");
+    $chatLog.innerHTML = CHAT.msgs.map(chatBubble).join("");
+    $chatLog.scrollTop = $chatLog.scrollHeight;
+  }
+  $chatSend.disabled = CHAT.busy || !$chatQ.value.trim();
+}
+function chatLang() {
+  const t = ct();
+  document.getElementById("chat").setAttribute("aria-label", t.title);
+  document.getElementById("chat-hist-l").textContent = t.hist;
+  document.getElementById("chat-side-h").textContent = t.histH;
+  const nw = document.getElementById("chat-new"); nw.title = t.newChat; nw.setAttribute("aria-label", t.newChat);
+  document.getElementById("chat-close").setAttribute("aria-label", t.close);
+  $chatOpen.setAttribute("aria-label", t.open); $chatOpen.title = t.open;
+  $chatSend.setAttribute("aria-label", t.send);
+  $chatQ.placeholder = t.ph;
+  if (!$chat.hidden) { chatRender(); chatLoadList(); }
+}
+async function chatFetch(path, opts) {
+  const r = await fetch("/api/chat" + path, opts);
+  if (r.status === 401) { location.replace("/login" + location.hash); return new Promise(() => {}); }
+  return r;
+}
+async function chatOpen(on) {
+  $chat.hidden = !on; $chatOpen.hidden = on; $chatOpen.setAttribute("aria-expanded", String(on));
+  if (on) {
+    if (!CHAT.status) { try { CHAT.status = await (await chatFetch("/status")).json(); } catch (e) { CHAT.status = {configured: false}; } }
+    chatLang(); $chatQ.focus();
+  } else $chatOpen.focus();
+}
+async function chatAsk(question) {
+  question = question.trim();
+  if (!question || CHAT.busy) return;
+  CHAT.busy = true; $chatQ.value = ""; chatGrow();
+  CHAT.msgs = CHAT.msgs.filter((m) => m.role !== "error");
+  CHAT.msgs.push({role: "user", content: question}, {role: "thinking"});
+  chatRender();
+  let msg;
+  try {
+    const r = await chatFetch("", {method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({question, chat_id: CHAT.id, lang: LANG, context: chatContext()})});
+    const d = await r.json().catch(() => ({}));
+    if (r.ok) { CHAT.id = d.chat_id; msg = {role: "assistant", content: d.answer, meta: {used: d.used, unverified: d.unverified}}; }
+    else if (d.detail === "not_configured") { CHAT.status = {configured: false}; msg = {role: "error", content: ct().off}; }
+    else { msg = {role: "error", content: ct().err + (d.message || d.detail || "HTTP " + r.status), retry: question}; if (d.chat_id) CHAT.id = d.chat_id; }
+  } catch (e) { msg = {role: "error", content: ct().err + e.message, retry: question}; }
+  CHAT.msgs = CHAT.msgs.filter((m) => m.role !== "thinking");
+  if (msg.role === "error") CHAT.msgs.pop();   // the question was not saved: drop it from the log
+  CHAT.msgs.push(msg); CHAT.busy = false; chatRender(); chatGrow();
+  if (msg.role === "assistant") chatLoadList();
+}
+async function chatLoadList() {
+  const t = ct();
+  try {
+    const list = await (await chatFetch("/history")).json();
+    $chatList.innerHTML = list.length ? list.map((c) => `<li><button type="button" class="chat-item ${c.chat_id === CHAT.id ? "active" : ""}" data-chat="${c.chat_id}" title="${esc(c.title)}">${esc(c.title || "—")}</button><button type="button" class="chat-del" data-del="${c.chat_id}" aria-label="${t.del}" title="${t.del}">×</button></li>`).join("")
+      : `<li class="chat-none">${t.empty}</li>`;
+  } catch (e) { $chatList.innerHTML = ""; }
+}
+async function chatLoad(id) {
+  const msgs = await (await chatFetch("/history?chat_id=" + encodeURIComponent(id))).json();
+  CHAT.id = id; CHAT.msgs = msgs.map((m) => ({role: m.role, content: m.content, meta: m.meta}));
+  chatSide(false); chatRender(); chatLoadList();
+}
+function chatSide(on) { $chat.classList.toggle("side-open", on); document.getElementById("chat-hist").setAttribute("aria-expanded", String(on)); if (on) chatLoadList(); }
+function chatGrow() { $chatQ.style.height = "auto"; $chatQ.style.height = Math.min($chatQ.scrollHeight, 140) + "px"; $chatSend.disabled = CHAT.busy || !$chatQ.value.trim(); }
+$chatOpen.onclick = () => chatOpen(true);
+document.getElementById("chat-close").onclick = () => chatOpen(false);
+document.getElementById("chat-hist").onclick = () => chatSide(!$chat.classList.contains("side-open"));
+document.getElementById("chat-new").onclick = () => { if (CHAT.busy) return; CHAT.id = null; CHAT.msgs = []; chatSide(false); chatRender(); $chatQ.focus(); };
+document.getElementById("chat-form").onsubmit = (e) => { e.preventDefault(); chatAsk($chatQ.value); };
+$chatQ.addEventListener("input", chatGrow);
+$chatQ.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); chatAsk($chatQ.value); } });
+$chat.addEventListener("click", async (e) => {
+  const q = e.target.closest("[data-q]"), retry = e.target.closest("[data-retry]"), item = e.target.closest("[data-chat]"), del = e.target.closest("[data-del]");
+  if (q) chatAsk(q.dataset.q);
+  else if (retry) chatAsk(retry.dataset.retry);
+  else if (item) chatLoad(item.dataset.chat);
+  else if (del) {
+    await chatFetch("/history?chat_id=" + encodeURIComponent(del.dataset.del), {method: "DELETE"});
+    if (del.dataset.del === CHAT.id) { CHAT.id = null; CHAT.msgs = []; chatRender(); }
+    chatLoadList();
+  }
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$chat.hidden) chatOpen(false); });
+window.addEventListener("hashchange", () => { if (!$chat.hidden) setTimeout(chatRender, 600); });
+chatLang();
+
 render();
 </script>
 </body>

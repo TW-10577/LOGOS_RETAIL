@@ -51,6 +51,7 @@ if [[ "$(psql_ -Atc "SELECT 1 FROM pg_roles WHERE rolname = 'dashboard_editor'")
   echo "created role dashboard_editor (EDIT_DB_DSN in .env)"
 fi
 psql_ < db/targets.sql
+psql_ < db/chat.sql
 set -a; source .env; set +a
 .venv/bin/python load_reference.py
 echo "tables: $(psql_ -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema IN ('meta','dim','src','mart','rule')")"

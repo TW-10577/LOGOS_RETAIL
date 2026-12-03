@@ -50,6 +50,7 @@ fi
 docker exec -i "$C" psql -q -v ON_ERROR_STOP=1 -U retail -d "$DB" < db/auth.sql 2>&1 | grep -v NOTICE || true
 # Target input: history tables, edit function, grants to dashboard_editor (run scripts/setup.sh if that login is missing).
 docker exec -i "$C" psql -q -v ON_ERROR_STOP=1 -U retail -d "$DB" < db/targets.sql 2>&1 | grep -v NOTICE || true
+docker exec -i "$C" psql -q -v ON_ERROR_STOP=1 -U retail -d "$DB" < db/chat.sql 2>&1 | grep -v NOTICE || true
 
 # 4. Verify every table against the manifest.
 if [[ -f "$MANIFEST" ]]; then
