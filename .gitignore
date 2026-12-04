@@ -6,6 +6,8 @@ application_default_credentials.json
 *.pem
 *.p12
 .env
+*.env
+seo-dashboard.env
 keys/
 
 # local output

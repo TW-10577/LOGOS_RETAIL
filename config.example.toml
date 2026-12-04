@@ -12,8 +12,9 @@
 
 [ga4]
 property_id = "289742651"               # from the GA4 exploration links in トップバナー調査 (a236010p289742651)
-jobs = ["area", "landing", "referral"]   # area = 通販5カテゴリ集計 全体; landing = organic landing pages (screen B);
-                                         # referral = AI traffic (AIRAWデータ). Later: "sale_pages", "funnel"
+jobs = ["area", "landing", "referral", "hourly", "top_nav"]   # area = 通販5カテゴリ集計 全体; landing = organic landing pages (screen B);
+                                         # referral = AI traffic (AIRAWデータ); hourly = area + referral by hour (db/hourly.sql).
+                                         # Optional: "landing_hourly" (~1.1 GB/year). Later: "sale_pages", "funnel"
 # Channel dimension: the client's group 「チャネルグループ（AI流入あり）」 (FR-05), as in the workbook exports.
 channel_dimension = "sessionCustomChannelGroup:12080132152"
 ai_channel = "AI Traffic"                # its AI channel = the rows of AIRAWデータ
@@ -40,7 +41,7 @@ pace_quota = true                       # backfill: sleep until the next hour wh
 
 [gsc]
 site_url = "sc-domain:dospara.co.jp"    # TO CONFIRM — `check` lists the exact property names you can read
-jobs = ["keywords", "site", "all_queries"]
+jobs = ["keywords", "site", "all_queries", "site_hourly"]
 archive_all_queries = true              # GSC deletes data after 16 months; this keeps every query
 # Only for --dry-run (with a database, keywords come from dim.keyword):
 keywords = ["パソコン", "ゲーミングpc", "pcパーツ", "グラフィックボード"]

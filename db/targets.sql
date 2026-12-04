@@ -119,7 +119,7 @@ DECLARE
   m       date;
 BEGIN
   SELECT u.role INTO v_role FROM auth.app_user u WHERE u.email = v_user;
-  IF v_role IS NULL OR v_role NOT IN ('target_owner', 'editor', 'admin') THEN
+  IF v_role IS NULL OR v_role NOT IN ('target_owner', 'editor', 'admin', 'sysadmin') THEN
     RAISE EXCEPTION 'this login may not change targets' USING ERRCODE = '42501';
   END IF;
   IF p_reason IS NULL OR length(btrim(p_reason)) = 0 THEN

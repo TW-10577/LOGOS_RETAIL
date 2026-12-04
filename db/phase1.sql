@@ -207,10 +207,14 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
   ORDER BY array_position(ARRAY['Organic', 'Direct', 'Paid'], g.channel_class) NULLS LAST, 4 DESC NULLS LAST, 1
 $$;
 
-CREATE OR REPLACE FUNCTION app.area_rules()
-RETURNS TABLE (area text, pattern text, is_regex boolean)
+-- ord = the rule's number, used by the edit calls in db/definitions.sql (2026-12-03: added; DROP because the
+-- return type changed, grants are re-applied at the end of this file).
+DROP FUNCTION IF EXISTS app.area_rules();
+CREATE FUNCTION app.area_rules()
+RETURNS TABLE (ord integer, area text, pattern text, is_regex boolean)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$
-  SELECT r.area, r.pattern, r.is_regex FROM dim.area_url_rule r ORDER BY r.area, r.pattern
+  SELECT r.ord, r.area, r.pattern, r.is_regex FROM dim.area_url_rule r
+  ORDER BY array_position(ARRAY['PC', 'DIY', '中古販売', '中古買取', 'サービス'], r.area) NULLS LAST, r.area, r.ord
 $$;
 
 -- Pages with search clicks in the last 4 weeks that no 集計定義 rule assigns to an area.

@@ -6,6 +6,8 @@ Commands
   check                       Test login and access; show quota, custom GA4 dimensions, GSC sites.
   backfill --source ga4|gsc   Load history for a date range, in monthly chunks, pacing the GA4 quota.
   daily                       Re-pull the last few days (late data is corrected by upsert). For cron.
+                              Jobs "hourly" (GA4) and "site_hourly" (GSC) store the same data by hour (JST).
+                              Job "top_nav" (GA4) stores the pages viewed right after the top page.
   reconcile-areas --excel F   Compare API totals per area with the 通販5カテゴリ集計 workbook.
   seed-keywords --excel F     Fill dim.keyword from 注力KW集計 (only needed before the Excel loaders exist).
 
@@ -118,6 +120,18 @@ def month_chunks(d_from: dt.date, d_to: dt.date):
 
 def ga4_date(s: str) -> dt.date:  # GA4 returns YYYYMMDD in the property's time zone
     return dt.date(int(s[:4]), int(s[4:6]), int(s[6:]))
+
+
+def ga4_date_hour(s: str) -> tuple[dt.date, int]:  # dateHour: YYYYMMDDHH, property time zone (JST)
+    return ga4_date(s[:8]), int(s[8:10])
+
+
+def day_chunks(d_from: dt.date, d_to: dt.date, days: int = 1):
+    d = d_from
+    while d <= d_to:
+        end = min(d + dt.timedelta(days=days - 1), d_to)
+        yield d, end
+        d = end + dt.timedelta(days=1)
 
 
 def url_path(u: str) -> str:
@@ -326,6 +340,13 @@ TABLE_KEYS = {
     "src.gsc_site_daily": (["d"], ["clicks", "impressions", "ctr", "position"]),
     "src.gsc_query_all_daily": (["d", "query", "page"], ["clicks", "impressions", "ctr", "position"]),
     "src.ga4_landing_daily": (["d", "channel_name", "landing_page"], ["sessions", "purchases"]),
+    "src.ga4_top_nav_daily": (["d", "channel_name", "next_page"], ["page_title", "page_views", "sessions"]),
+    # hourly (db/hourly.sql); hour is 0-23 JST
+    "src.ga4_area_channel_hourly": (["d", "hour", "area", "channel_name"], ["sessions", "purchases"]),
+    "src.ga4_area_total_hourly": (["d", "hour", "area"], ["sessions", "purchases"]),
+    "src.ga4_referral_hourly": (["d", "hour", "source_medium"], ["sessions", "purchases"]),
+    "src.ga4_landing_hourly": (["d", "hour", "channel_name", "landing_page"], ["sessions", "purchases"]),
+    "src.gsc_site_hourly": (["d", "hour"], ["clicks", "impressions", "ctr", "position"]),
 }
 
 
@@ -397,7 +418,7 @@ class PgSink:
         if table.startswith("src.ga4_area"):
             execute_values(cur, "INSERT INTO dim.site_area (area) VALUES %s ON CONFLICT DO NOTHING",
                            [(a,) for a in AREAS])
-        if table == "src.ga4_area_channel_daily":
+        if table in ("src.ga4_area_channel_daily", "src.ga4_area_channel_hourly"):
             chans = sorted({r["channel_name"] for r in rows})
             cur.execute("SELECT channel_name FROM dim.ga4_channel WHERE channel_name = ANY(%s)", (chans,))
             known = {c for (c,) in cur.fetchall()}
@@ -503,15 +524,31 @@ def ga4_referral(ga: GA4, sink, cfg: Config, d_from, d_to):
                       "GA4", "ga4_referral", d_from, d_to)
 
 
+def merge_rows(rows, keys, vals):
+    """Add up rows that share a key. GA4 can return both an empty landingPage and a literal '(not set)'
+    on the same day (seen in 2023 data); both are stored as '(not set)', which would make one upsert
+    batch hit the same key twice."""
+    acc: dict[tuple, dict] = {}
+    for r in rows:
+        k = tuple(r[c] for c in keys)
+        if k in acc:
+            for v in vals:
+                acc[k][v] += r[v]
+        else:
+            acc[k] = dict(r)
+    return list(acc.values())
+
+
 def ga4_landing(ga: GA4, sink, cfg: Config, d_from, d_to):
     """Screen B (F1): organic-search sessions and purchases per day × landing page (path, no query
     string). Organic only, to keep the page list small enough to avoid GA4's '(other)' row."""
     flt = ga.f_string(channel_dim(cfg), "Organic Search")   # identical in the default group
     rows = ga.report(["date", "landingPage"], ["sessions", "ecommercePurchases"], d_from, d_to, flt,
                      "organic landing pages")
-    return sink.write("src.ga4_landing_daily",
+    return sink.write("src.ga4_landing_daily", merge_rows(
                       [{"d": ga4_date(r[0]), "channel_name": "Organic Search", "landing_page": r[1] or "(not set)",
                         "sessions": int(r[2]), "purchases": int(r[3])} for r in rows],
+                      *TABLE_KEYS["src.ga4_landing_daily"]),
                       "GA4", "ga4_landing", d_from, d_to)
 
 
@@ -595,8 +632,135 @@ def ga4_funnel(ga: GA4, sink, cfg: Config, d_from, d_to):
     return sink.write("src.ga4_metric_daily", rows, "GA4", "ga4_funnel", d_from, d_to)
 
 
+def hourly_report(ga: GA4, dims, metrics, d_from, d_to, flt, label):
+    """ga.report for a dateHour query. Over a long range GA4 folds the long tail into one '(other)'
+    row (seen with a month of hours x channels); then the range is pulled again one day at a time."""
+    rows = ga.report(dims, metrics, d_from, d_to, flt, label)
+    if any(r[0] == "(other)" for r in rows):
+        if d_from < d_to:
+            log.info("GA4 %s: '(other)' row for %s..%s — pulling one day at a time", label, d_from, d_to)
+            return [r for a, b in day_chunks(d_from, d_to)
+                    for r in hourly_report(ga, dims, metrics, a, b, flt, label)]
+        log.warning("GA4 %s: '(other)' row left out for %s", label, d_from)
+        rows = [r for r in rows if r[0] != "(other)"]
+    return rows
+
+
+HOURLY_CHUNK_DAYS = 7    # a month per request produced '(other)' rows; a week did not
+
+
+def ga4_hourly(ga: GA4, sink, cfg: Config, d_from, d_to):
+    """Time of day: the rows of "area" and "referral" split by hour (dateHour, JST).
+    About 400 rows a day, ~25 MB a year; history can be backfilled like the daily tables.
+    NOTE: hourly sessions add up to ~7% more than the daily figure (a session crossing an hour
+    boundary counts in both hours); purchases add up exactly."""
+    return sum(_ga4_hourly(ga, sink, cfg, a, b) for a, b in day_chunks(d_from, d_to, HOURLY_CHUNK_DAYS))
+
+
+def _ga4_hourly(ga: GA4, sink, cfg: Config, d_from, d_to):
+    n = 0
+    for area in cfg.get("ga4.areas", ["全体"]):
+        rules = json.loads((HERE / cfg.get("ga4.area_rules_file", "area_rules.json")).read_text("utf-8")) \
+            if area != "全体" else None
+        flt = None if area == "全体" else area_filter(
+            ga, rules, area, cfg.get("ga4.area_page_dimension", "landingPagePlusQueryString"))
+        rows = hourly_report(ga, ["dateHour", channel_dim(cfg)], ["sessions", "ecommercePurchases"],
+                              d_from, d_to, flt, f"hourly area/channel {area}")
+        n += sink.write("src.ga4_area_channel_hourly",
+                        [{"d": dh[0], "hour": dh[1], "area": area, "channel_name": r[1],
+                          "sessions": int(r[2]), "purchases": int(r[3])}
+                         for r in rows for dh in [ga4_date_hour(r[0])]],
+                        "GA4", "ga4_hourly", d_from, d_to)
+        rows = hourly_report(ga, ["dateHour"], ["sessions", "ecommercePurchases"], d_from, d_to, flt,
+                              f"hourly area total {area}")
+        n += sink.write("src.ga4_area_total_hourly",
+                        [{"d": dh[0], "hour": dh[1], "area": area, "sessions": int(r[1]),
+                          "purchases": int(r[2])} for r in rows for dh in [ga4_date_hour(r[0])]],
+                        "GA4", "ga4_hourly", d_from, d_to)
+    flt = ga.f_string(channel_dim(cfg), cfg.get("ga4.ai_channel", AI_CHANNEL))
+    rows = hourly_report(ga, ["dateHour", "sessionSourceMedium"], ["sessions", "ecommercePurchases"],
+                         d_from, d_to, flt, "hourly AI referrals")
+    n += sink.write("src.ga4_referral_hourly",
+                    [{"d": dh[0], "hour": dh[1], "source_medium": r[1], "sessions": int(r[2]),
+                      "purchases": int(r[3])} for r in rows for dh in [ga4_date_hour(r[0])]],
+                    "GA4", "ga4_hourly", d_from, d_to)
+    return n
+
+
+def ga4_landing_hourly(ga: GA4, sink, cfg: Config, d_from, d_to):
+    """Organic landing pages per hour. OPT-IN: ~14,000 rows a day (~1.1 GB a year).
+    Pulled one day at a time so GA4 does not fold the long tail into '(other)'."""
+    flt = ga.f_string(channel_dim(cfg), "Organic Search")
+    n = 0
+    for a, b in day_chunks(d_from, d_to):
+        rows = hourly_report(ga, ["dateHour", "landingPage"], ["sessions", "ecommercePurchases"], a, b, flt,
+                         "hourly organic landing pages")
+        n += sink.write("src.ga4_landing_hourly", merge_rows(
+                        [{"d": dh[0], "hour": dh[1], "channel_name": "Organic Search",
+                          "landing_page": r[1] or "(not set)", "sessions": int(r[2]), "purchases": int(r[3])}
+                         for r in rows for dh in [ga4_date_hour(r[0])]],
+                        *TABLE_KEYS["src.ga4_landing_hourly"]),
+                        "GA4", "ga4_landing_hourly", a, b)
+    return n
+
+
+TOP_NAV_CHUNK_DAYS = 7
+TOP_NAV_MIN_VIEWS = 3   # rows below this (per day × channel × page) are folded into '(other)'
+
+
+def top_referrer_filter(ga: GA4, cfg: Config):
+    """pageReferrer = one of [ga4] top_page_urls, also with a query string or fragment (?utm=…, ?srsltid=…:
+    an exact match misses about a third of the clicks)."""
+    urls = cfg.get("ga4.top_page_urls", ["https://www.dospara.co.jp/"])
+    alt = "|".join(re.escape(u.rstrip("/")) + "/" for u in urls)
+    return ga.f_string("pageReferrer", f"^({alt})([?#].*)?$", "FULL_REGEXP")
+
+
+def ga4_top_nav(ga: GA4, sink, cfg: Config, d_from, d_to):
+    """Clicks from the top page: page views per day × channel × next page whose previous page was the
+    top page, plus the next page's most-viewed title that day. Every destination is kept (sale pages
+    change each season), small ones folded into '(other)'. Pulled a week at a time, and a week that GA4
+    still groups into its own '(other)' row (busy sale weeks) is pulled again day by day."""
+    flt = top_referrer_filter(ga, cfg)
+
+    def pull(a, b):
+        t = ga.report(["date", "pagePath", "pageTitle"], ["screenPageViews"], a, b, flt, "top nav: titles")
+        p = ga.report(["date", channel_dim(cfg), "pagePath"], ["screenPageViews", "sessions"], a, b, flt,
+                      "top nav: pages")
+        return t, p, any(r[1] == "(other)" for r in t) or any(r[2] == "(other)" for r in p)
+
+    n = 0
+    for a, b in day_chunks(d_from, d_to, TOP_NAV_CHUNK_DAYS):
+        t, p, grouped = pull(a, b)
+        if grouped and a < b:
+            log.info("top nav: %s..%s grouped by GA4 — pulling day by day", a, b)
+            t, p = [], []
+            for d, _ in day_chunks(a, b, 1):
+                t1, p1, g1 = pull(d, d)
+                t += t1; p += p1
+                if g1:
+                    log.warning("top nav: %s still has a GA4 '(other)' row (kept as '(other)')", d)
+        titles: dict[tuple, tuple] = {}
+        for r in t:
+            k, v = (ga4_date(r[0]), r[1] or "(not set)"), int(r[3])
+            if v > titles.get(k, ("", -1))[1]:
+                titles[k] = (r[2], v)
+        rows = []
+        for r in p:
+            d, page, v = ga4_date(r[0]), r[2] or "(not set)", int(r[3])
+            small = v < TOP_NAV_MIN_VIEWS
+            rows.append({"d": d, "channel_name": r[1] or "(not set)", "next_page": "(other)" if small else page,
+                         "page_title": None if small else titles.get((d, page), (None,))[0],
+                         "page_views": v, "sessions": int(r[4])})
+        n += sink.write("src.ga4_top_nav_daily", merge_rows(rows, TABLE_KEYS["src.ga4_top_nav_daily"][0],
+                                                            ["page_views", "sessions"]),
+                        "GA4", "ga4_top_nav", a, b)
+    return n
+
+
 GA4_JOBS = {"area": ga4_area_channel, "landing": ga4_landing, "referral": ga4_referral,
-            "sale_pages": ga4_sale_pages, "funnel": ga4_funnel}
+            "sale_pages": ga4_sale_pages, "funnel": ga4_funnel,
+            "hourly": ga4_hourly, "landing_hourly": ga4_landing_hourly, "top_nav": ga4_top_nav}
 
 
 # ───────────────────────────── GSC jobs ─────────────────────────────
@@ -645,7 +809,36 @@ def gsc_all_queries(gsc: GSC, sink, cfg, d_from, d_to):
     return n
 
 
-GSC_JOBS = {"keywords": gsc_keywords, "site": gsc_site, "all_queries": gsc_all_queries}
+GSC_HOURLY_DAYS = 10   # Search Console keeps hourly data for about 10 days
+
+
+def gsc_site_hourly(gsc: GSC, sink, cfg, d_from, d_to):
+    """Whole-site clicks / impressions per hour (dataState hourly_all: preliminary, ~10 days kept).
+    Ignores the requested range: always re-pulls the hours Google still has, converted from Pacific
+    time to JST. Runs only for a range that ends in the last 3 days (the daily run, or the last
+    chunk of a backfill), so a backfill does not pull the same hours once per monthly chunk.
+    Not additive with gsc_site_daily: hours are JST (daily rows are Pacific days) and preliminary."""
+    from zoneinfo import ZoneInfo
+    today = dt.date.today()
+    if d_to < today - dt.timedelta(days=3):
+        return 0
+    body = {"startDate": (today - dt.timedelta(days=GSC_HOURLY_DAYS + 1)).isoformat(),
+            "endDate": today.isoformat(), "dimensions": ["hour"], "rowLimit": GSC.ROW_LIMIT,
+            "dataState": "hourly_all", "type": "web"}
+    resp = gsc.svc.searchanalytics().query(siteUrl=gsc.site, body=body).execute(num_retries=5)
+    gsc.calls += 1
+    jst, rows = ZoneInfo("Asia/Tokyo"), []
+    for r in resp.get("rows", []):
+        t = dt.datetime.fromisoformat(r["keys"][0]).astimezone(jst)   # e.g. 2026-12-03T11:00:00-08:00
+        rows.append({"d": t.date(), "hour": t.hour, **_gsc_vals(r)})
+    if not rows:
+        return 0
+    return sink.write("src.gsc_site_hourly", rows, "GSC", "gsc_site_hourly",
+                      min(r["d"] for r in rows), max(r["d"] for r in rows))
+
+
+GSC_JOBS = {"keywords": gsc_keywords, "site": gsc_site, "all_queries": gsc_all_queries,
+            "site_hourly": gsc_site_hourly}
 
 
 # ───────────────────────────── commands ─────────────────────────────
@@ -814,7 +1007,7 @@ def cmd_daily(cfg, args):
         if cfg.get("ga4.property_id"):
             n = int(cfg.get("schedule.ga4_lookback_days", 4))
             try:
-                run_jobs("ga4", cfg, sink, cfg.get("ga4.jobs", ["area", "landing", "referral"]),
+                run_jobs("ga4", cfg, sink, cfg.get("ga4.jobs", ["area", "landing", "referral", "hourly", "top_nav"]),
                          today - dt.timedelta(days=n), today - dt.timedelta(days=1), chunked=False)
             except Exception as e:  # noqa: BLE001 — one source failing must not stop the other
                 rc = 1

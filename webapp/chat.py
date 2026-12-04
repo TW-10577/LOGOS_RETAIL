@@ -33,11 +33,14 @@ KEY = os.environ.get("AI_API_KEY") or os.environ.get("OPENAI_API_KEY") or ""
 MODEL = os.environ.get("AI_MODEL") or "gpt-5.5"
 API = os.environ.get("AI_API") or ("responses" if "api.openai.com" in BASE else "chat")
 REASONING = os.environ.get("AI_REASONING") or "low"
-PROMPT_VERSION = "dash-chat-1"
-MAX_ROUNDS = 6            # look-up rounds per question
+PROMPT_VERSION = "dash-chat-2"
+MAX_ROUNDS = 8            # look-up rounds per question (the chart takes one)
 MAX_RESULT_CHARS = 14000  # one look-up's JSON as sent to the model
 HISTORY_TURNS = 6         # earlier messages of the conversation sent with a new question
 TIMEOUT = 120
+MAX_CHARTS = 2            # charts per answer
+MAX_POINTS = 60           # x labels per chart
+MAX_SERIES = 4
 
 
 def configured() -> bool:
@@ -92,6 +95,17 @@ TOOLS = [
     _tool("calculate", "Exact arithmetic on numbers you already looked up. Use it for any number you would otherwise work out yourself (difference, % change, ratio, sum, average). Returns the result rounded to 4 decimals.",
           {"op": {"type": "string", "enum": ["pct_change", "difference", "ratio", "sum", "average"]},
            "values": {"type": "array", "items": {"type": "number"}, "description": "pct_change/difference/ratio: [new, old]; sum/average: any list"}}, ["op", "values"]),
+    _tool("show_chart", "Show a chart under the answer. Every value must be copied exactly from a look-up or calculate result (ratios as the fraction, e.g. 1.0876, with unit 'percent'); a value not found in the data is refused. "
+          "kind 'line' for a trend over days/weeks/months (labels YYYY-MM-DD or YYYY-MM), 'bar' to compare channels, pages, keywords or periods. "
+          f"At most {MAX_SERIES} series and {MAX_POINTS} labels; use null for a missing value.",
+          {"kind": {"type": "string", "enum": ["line", "bar"]},
+           "title": {"type": "string", "description": "short title in the answer's language, naming the period"},
+           "unit": {"type": "string", "enum": ["number", "percent", "position"], "description": "position = search rank (1 is best; the axis is drawn upside down)"},
+           "labels": {"type": "array", "items": {"type": "string"}, "description": "x axis (line) or bar names (bar); page paths, not full URLs"},
+           "series": {"type": "array", "items": {"type": "object", "properties": {
+               "name": {"type": "string"}, "values": {"type": "array", "items": {"type": ["number", "null"]}, "description": "one per label"}},
+               "required": ["name", "values"], "additionalProperties": False}}},
+          ["kind", "title", "unit", "labels", "series"]),
 ]
 TOOL_NAMES = {t["function"]["name"] for t in TOOLS}
 
@@ -146,8 +160,9 @@ How to answer:
    Ratios such as ach_sessions, yoy_sessions, ctr, share are fractions: 1.0876 = 108.8 %. wow_* and pct values are changes (0.032 = +3.2 %).
 3. Scope: unless the user names a period, use the period and filters of the screen they are looking at ("current view" below). Always state the period (and comparison) the answer covers. Never mix periods without saying so.
 4. If the data does not contain the answer, say so plainly and say what data would be needed. If data is incomplete (partial week/month, missing days), say so. Never guess, never invent a cause: name causes only as possibilities to check, unless the data shows them (e.g. a page marked as moved).
-5. Format: first a direct 1–2 sentence answer with the key numbers, then "- " bullet points with the supporting figures (period, channel/page/keyword, values, change), then, where useful, 1–3 concrete next steps under "What to check next". **Bold** only key numbers. No tables. At most about 250 words.
-6. Page names: use the path (e.g. /5info/cts_lp_intel_cpu.html). Keep Japanese names (keywords, labels) as they are."""
+5. Charts: whenever the answer compares two or more values (channels, periods, pages, keywords) or describes a trend, call "show_chart" after the look-ups (one chart, two at most), with values copied exactly from the data. Line for a trend over time, bar for a comparison. Do not describe the chart in the text, and do not list in bullets every value the chart already shows: keep the key numbers.
+6. Format: first a direct 1–2 sentence answer with the key numbers, then "- " bullet points with the supporting figures (period, channel/page/keyword, values, change), then, where useful, 1–3 concrete next steps under "What to check next". **Bold** only key numbers. No tables. At most about 250 words.
+7. Page names: use the path (e.g. /5info/cts_lp_intel_cpu.html). Keep Japanese names (keywords, labels) as they are."""
 
 _LANG = {
     "en": "Write the answer in English.",
@@ -209,11 +224,58 @@ def _compact(result: Any) -> str:
     return s[:MAX_RESULT_CHARS]
 
 
-def _look_up(c_name: str, c_args: str, impl: dict, used: list, facts: list) -> str:
+def make_chart(args: dict, facts: list) -> dict:
+    """Check a chart the model asks for: shape, sizes, and that every value is in the looked-up data.
+    Returns {"chart": {...}} or {"error": ...} (sent back to the model so it can correct it)."""
+    kind, unit = args.get("kind"), args.get("unit")
+    labels, series = args.get("labels") or [], args.get("series") or []
+    if kind not in ("line", "bar") or unit not in ("number", "percent", "position"):
+        return {"error": "kind must be line or bar; unit number, percent or position"}
+    if not labels or not series:
+        return {"error": "labels and series are required"}
+    if len(labels) > MAX_POINTS or len(series) > MAX_SERIES:
+        return {"error": f"at most {MAX_POINTS} labels and {MAX_SERIES} series"}
+    known, bad, out = _known(facts), [], []
+    for s in series:
+        vals = s.get("values") or []
+        if len(vals) != len(labels):
+            return {"error": f"series '{s.get('name')}' has {len(vals)} values for {len(labels)} labels"}
+        clean = []
+        for v in vals:
+            if v is None:
+                clean.append(None)
+                continue
+            try:
+                f = float(v)
+            except (TypeError, ValueError):
+                return {"error": f"not a number: {v!r}"}
+            if repr(float(round(f, 4))) not in known and repr(float(round(abs(f), 4))) not in known:
+                bad.append(v)
+            clean.append(f)
+        out.append({"name": str(s.get("name") or "")[:60], "values": clean})
+    if bad:
+        return {"error": f"these values are not in the looked-up data: {bad[:10]}. Copy values exactly from the look-ups (or calculate) and try again."}
+    if all(v is None for s in out for v in s["values"]):
+        return {"error": "no values"}
+    return {"chart": {"kind": kind, "unit": unit, "title": str(args.get("title") or "")[:120],
+                      "labels": [str(x)[:120] for x in labels], "series": out}}
+
+
+def _look_up(c_name: str, c_args: str, impl: dict, used: list, facts: list, charts: list | None = None) -> str:
     try:
         args = json.loads(c_args or "{}")
     except json.JSONDecodeError:
         args = {}
+    if c_name == "show_chart":   # not a look-up: checked against what was fetched, kept for the page
+        if charts is None:
+            return json.dumps({"error": "charts are not available here"})
+        if len(charts) >= MAX_CHARTS:
+            return json.dumps({"error": f"at most {MAX_CHARTS} charts per answer"})
+        res = make_chart(args, facts)
+        if "chart" in res:
+            charts.append(res["chart"])
+            return json.dumps({"ok": True, "shown": len(charts)})
+        return json.dumps(res, ensure_ascii=False, default=str)
     result = run_tool(c_name, args, impl) if c_name in TOOL_NAMES else {"error": f"unknown look-up {c_name}"}
     used.append({"tool": c_name, "args": args, "rows": len(result) if isinstance(result, list) else None,
                  "error": result.get("error") if isinstance(result, dict) else None})
@@ -229,7 +291,7 @@ def _answer_responses(question: str, lang: str, context: dict, history: list[dic
     reasoning items are passed back within the question instead."""
     items: list[dict] = [{"role": m["role"], "content": m["content"]} for m in history[-HISTORY_TURNS:]]
     items.append({"role": "user", "content": question})
-    used, facts = [], []
+    used, facts, charts = [], [], []
     for _ in range(MAX_ROUNDS):
         payload = {"model": MODEL, "instructions": system_prompt(lang, context, dt.date.today()), "input": items,
                    "tools": RESP_TOOLS, "store": False, "include": ["reasoning.encrypted_content"]}
@@ -243,11 +305,11 @@ def _answer_responses(question: str, lang: str, context: dict, history: list[dic
                            for c in (o.get("content") or []) if c.get("type") == "output_text").strip()
             if not text:
                 raise ChatError("the AI service returned no text")
-            return {"answer": text, "used": used, "unverified": unverified_numbers(text, facts)}
+            return {"answer": text, "used": used, "unverified": unverified_numbers(text, facts), "charts": charts}
         items.extend(output)   # reasoning + function calls, as returned
         for c in calls:
             items.append({"type": "function_call_output", "call_id": c.get("call_id", ""),
-                          "output": _look_up(c.get("name", ""), c.get("arguments"), impl, used, facts)})
+                          "output": _look_up(c.get("name", ""), c.get("arguments"), impl, used, facts, charts)})
     raise ChatError("the question needed too many look-ups; try asking about one period or topic at a time")
 
 
@@ -261,7 +323,7 @@ def answer(question: str, lang: str, context: dict, history: list[dict], impl: d
     for m in history[-HISTORY_TURNS:]:
         messages.append({"role": m["role"], "content": m["content"]})
     messages.append({"role": "user", "content": question})
-    used, facts = [], []
+    used, facts, charts = [], [], []
     for _ in range(MAX_ROUNDS):
         out = _post(messages)
         msg = (out.get("choices") or [{}])[0].get("message") or {}
@@ -270,19 +332,18 @@ def answer(question: str, lang: str, context: dict, history: list[dict], impl: d
             text = (msg.get("content") or "").strip()
             if not text:
                 raise ChatError("the AI service returned no text")
-            return {"answer": text, "used": used, "unverified": unverified_numbers(text, facts)}
+            return {"answer": text, "used": used, "unverified": unverified_numbers(text, facts), "charts": charts}
         messages.append({"role": "assistant", "content": msg.get("content") or "", "tool_calls": calls})
         for c in calls:
             fn = (c.get("function") or {})
             messages.append({"role": "tool", "tool_call_id": c.get("id", ""),
-                             "content": _look_up(fn.get("name", ""), fn.get("arguments"), impl, used, facts)})
+                             "content": _look_up(fn.get("name", ""), fn.get("arguments"), impl, used, facts, charts)})
     raise ChatError("the question needed too many look-ups; try asking about one period or topic at a time")
 
 
 # ───────────────────────── number check (as in the SalesPage chat) ─────────────────────────
-def unverified_numbers(text: str, facts: Any) -> list[str]:
-    """Numbers in the answer that are not in the looked-up data (as written, rounded, as % of a fraction, or with
-    the sign dropped). Small whole numbers (counts, list items, days) are not checked."""
+def _known(facts: Any) -> set[str]:
+    """Every number in the looked-up data, also rounded, as % of a fraction and with the sign dropped."""
     known: set[str] = set()
 
     def add(x: float):
@@ -299,6 +360,13 @@ def unverified_numbers(text: str, facts: Any) -> list[str]:
             add(float(m.group()))
         except ValueError:
             pass
+    return known
+
+
+def unverified_numbers(text: str, facts: Any) -> list[str]:
+    """Numbers in the answer that are not in the looked-up data (as written, rounded, as % of a fraction, or with
+    the sign dropped). Small whole numbers (counts, list items, days) are not checked."""
+    known = _known(facts)
     out: list[str] = []
     for m in re.finditer(r"(?<![\w.\/-])[-−+]?\d[\d,]*(?:\.\d+)?(?![\d\/])", text):
         raw = m.group()

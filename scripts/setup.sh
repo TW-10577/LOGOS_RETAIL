@@ -35,6 +35,8 @@ if [[ "$(psql_ -Atc "SELECT 1 FROM pg_roles WHERE rolname = 'dashboard_reader'")
 fi
 psql_ < db/app.sql
 psql_ < db/phase1.sql   # AI traffic, run checks, drivers, weekday forecast, keyword trend
+psql_ < db/hourly.sql   # hourly GA4 / Search Console tables + app.hour_profile (needs schema app)
+psql_ < db/top_nav.sql    # clicks from the top page (job "top_nav")
 # Login accounts for the website (auth schema); its own login, AUTH_DB_DSN in .env.
 if [[ "$(psql_ -Atc "SELECT 1 FROM pg_roles WHERE rolname = 'dashboard_auth'")" != "1" ]]; then
   apw=$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')
@@ -52,6 +54,8 @@ if [[ "$(psql_ -Atc "SELECT 1 FROM pg_roles WHERE rolname = 'dashboard_editor'")
 fi
 psql_ < db/targets.sql
 psql_ < db/chat.sql
+psql_ < db/definitions.sql
+psql_ < db/usage.sql
 set -a; source .env; set +a
 .venv/bin/python load_reference.py
 echo "tables: $(psql_ -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema IN ('meta','dim','src','mart','rule')")"

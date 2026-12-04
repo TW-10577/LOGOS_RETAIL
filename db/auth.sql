@@ -2,6 +2,7 @@
 --
 --   auth.app_user     one row per login: email (lowercase), scrypt hash, session version
 --   auth.setting      the secret that signs session cookies (one row, key 'cookie_secret')
+--   auth.revoked_session  cookies ended by logging out, until they would have expired
 --
 --   dashboard_auth    login used ONLY by the website's login/signup code (AUTH_DB_DSN in .env):
 --                     may read/write the two tables above and nothing else in the database.
@@ -26,13 +27,15 @@ CREATE TABLE IF NOT EXISTS auth.app_user (
 --   target_owner  目標担当      + enter / revise monthly targets (小和口様)
 --   editor        レポート編集  + targets and definitions: channel mapping, category rules (小野様)
 --   admin         管理者        everything, and gives roles (LOGOS team)
+--   sysadmin      システム管理者 the development team: everything + the 利用状況 (usage) page; only a sysadmin
+--                               gives or removes it (2026-12-04)
 ALTER TABLE auth.app_user ADD COLUMN IF NOT EXISTS role text NOT NULL DEFAULT 'viewer';
 DO $$
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'app_user_role_check') THEN
-    ALTER TABLE auth.app_user ADD CONSTRAINT app_user_role_check
-      CHECK (role IN ('viewer', 'analyst', 'target_owner', 'editor', 'admin'));
-  END IF;
+  -- re-created each run so a new role (sysadmin, 2026-12-04) reaches existing databases
+  ALTER TABLE auth.app_user DROP CONSTRAINT IF EXISTS app_user_role_check;
+  ALTER TABLE auth.app_user ADD CONSTRAINT app_user_role_check
+    CHECK (role IN ('viewer', 'analyst', 'target_owner', 'editor', 'admin', 'sysadmin'));
 END $$;
 
 -- Who gave which role to whom.
@@ -56,6 +59,13 @@ INSERT INTO auth.setting (key, value)
 VALUES ('cookie_secret', encode(sha256((gen_random_uuid()::text || clock_timestamp()::text)::bytea), 'base64'))
 ON CONFLICT (key) DO NOTHING;
 
+-- Sessions ended by logging out (2026-12-03). A cookie is signed, not stored, so logging out records its
+-- signature here and every request checks it; rows are useless after expires_at and are deleted then.
+CREATE TABLE IF NOT EXISTS auth.revoked_session (
+  sig         text        PRIMARY KEY,                     -- the cookie's HMAC signature
+  expires_at  timestamptz NOT NULL                         -- when the cookie would have expired anyway
+);
+
 REVOKE ALL ON SCHEMA auth FROM PUBLIC;
 
 DO $$
@@ -66,6 +76,7 @@ BEGIN
     EXECUTE 'GRANT SELECT, UPDATE ON auth.setting TO dashboard_auth';
     EXECUTE 'GRANT SELECT, INSERT ON auth.role_change TO dashboard_auth';
     EXECUTE 'GRANT USAGE ON SEQUENCE auth.role_change_change_id_seq TO dashboard_auth';
+    EXECUTE 'GRANT SELECT, INSERT, DELETE ON auth.revoked_session TO dashboard_auth';
   END IF;
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'dashboard_reader') THEN
     EXECUTE 'REVOKE ALL ON SCHEMA auth FROM dashboard_reader';

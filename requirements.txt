@@ -5,3 +5,4 @@ psycopg2-binary>=2.9
 openpyxl>=3.1
 fastapi>=0.110
 uvicorn>=0.29
+PySocks>=1.7   # httplib2 (Search Console client) needs it to use an HTTP(S)_PROXY, e.g. on the VM

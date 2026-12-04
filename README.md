@@ -13,6 +13,36 @@ Background, limits and the storage decision are in the report (`GA4_GSC_API_repo
 | GSC `keywords` | 注力KW集計 › GSC columns | `src.gsc_query_daily` |
 | GSC `site` | — (new: whole-site totals) | `src.gsc_site_daily` |
 | GSC `all_queries` | — (new: archive, GSC deletes after 16 months) | `src.gsc_query_all_daily` |
+| GA4 `hourly` | — (new: time of day) `area` + `referral` by hour | `src.ga4_area_channel_hourly`, `src.ga4_area_total_hourly`, `src.ga4_referral_hourly` |
+| GA4 `landing_hourly` | — (opt-in, ~1.1 GB/year) `landing` by hour | `src.ga4_landing_hourly` |
+| GSC `site_hourly` | — (new: time of day) whole-site clicks by hour | `src.gsc_site_hourly` |
+| GA4 `top_nav` | — (new: clicks from the top page) pages viewed right after the top page | `src.ga4_top_nav_daily` |
+
+**Hourly tables** ([`db/hourly.sql`](db/hourly.sql)) hold the same figures split by `hour` (0–23, **JST**), for
+"which part of the day" questions. Screen A tab **時間帯** shows the GA4 part (`app.a_hourly_grid`, `app.a_hourly_line`);
+the Search Console hourly data is stored only, not shown yet.
+They are filled by the same twice-daily run (not an hourly cron: GA4 lags ~3 h and keeps revising for ~48 h).
+- GA4 hourly **sessions add up to ~7% more than the daily figure** (a session crossing an hour boundary counts
+  in both hours); purchases add up exactly. Use hourly rows for shape, the daily tables for totals.
+- GA4 is pulled a week at a time: a month of hours folds rows into `(other)` (the job then retries per day).
+  History is backfilled from 2024-07-01 (`backfill --source ga4 --jobs hourly`, ~10,000 tokens).
+  On a few busy days (e.g. 2024-09-25, 2025-02-21) GA4 returns an `(other)` hour even for one day; that row
+  (~3–4% of the day's sessions, 0 purchases) is left out and logged as a warning.
+- Search Console keeps hourly data for only ~10 days and it is preliminary (`hourly_all`). It is stored from
+  2026-11-24 on (the day the job started, minus 10) and **cannot be backfilled**. Its hours are Pacific time in
+  the API, converted to JST, so a JST day of `gsc_site_hourly` does not equal a row of `gsc_site_daily`.
+
+**Clicks from the top page** ([`db/top_nav.sql`](db/top_nav.sql), job `top_nav`, stored only, not shown yet):
+page views per day × channel × next page whose previous page (GA4 `pageReferrer`) is the top page
+(`[ga4] top_page_urls`, also with a query string — an exact match misses about a third). Every destination is
+kept, so a new seasonal sale page appears without any setting; `page_title` is the page's most-viewed title
+that day, so a reused URL (e.g. `/event/pc-customize.html`: 周年祭 in September, ブラックフライデー in November)
+shows which campaign it was. Rows with fewer than 3 views are folded into `(other)`; totals equal GA4's.
+One step only (top → next page): longer paths are GA4 Path exploration, which the API does not offer.
+Busy weeks log "some rows were grouped into '(other)'": GA4 sets that flag for its internal pageReferrer table
+even on a date-only query. Checked for 2025-12-15..21: weekly pull, day-by-day pull and GA4's own daily total
+were identical (same 24,736 rows). The job still re-pulls a week day by day if a real `(other)` row comes back.
+~800 rows and 2 tokens a day; backfilled from 2023-07-01.
 
 Not covered (not in the APIs): 定点 / マウス 定点 (typed in by hand in 注力KW集計; stopped 2026-08-27 — kept
 as history), Clarity, USERGRAM, orders (ISM/T2).
@@ -112,6 +142,8 @@ set -a; source .env; set +a
 .venv/bin/python load_keywords.py --excel ../Salespage_data/注力KW集計20241015.xlsx   # once: history before the API + 定点 + DIY targets
 .venv/bin/python load_reference.py                                                    # 集計定義 URL rules → dim.area_url_rule
 scripts/run.sh backfill --source ga4 --jobs landing --from 2025-07-28                 # organic landing pages (done 2026-11-27: 149 tokens)
+scripts/run.sh backfill --source ga4 --jobs landing --from 2023-07-01 --to 2025-07-27  # extended 2026-12-04 (screen B last-year column)
+scripts/run.sh backfill --source ga4 --jobs top_nav --from 2023-07-01                  # clicks from the top page (done 2026-12-04)
 scripts/run.sh inspect-pages --week 2026-11-16 --limit 20                             # URL Inspection for the pages that lost most clicks
 ```
 
@@ -171,13 +203,20 @@ on the dashboard. An admin cannot change their own role (so the last admin canno
 accident). Role changes are logged in `auth.role_change`.
 
 - Accounts are stored in PostgreSQL, schema `auth` (`db/auth.sql`): table `auth.app_user` (email, scrypt
-  password hash, session version, signup/admin, created/changed) and `auth.setting` (the cookie-signing secret).
+  password hash, session version, signup/admin, created/changed), `auth.setting` (the cookie-signing secret)
+  and `auth.revoked_session` (sessions ended by logging out).
   The website reaches them through its own login `dashboard_auth` (`AUTH_DB_DSN` in `.env`, created by
-  `setup.sh`), which can use only those two tables; `dashboard_reader` cannot see the `auth` schema.
+  `setup.sh`), which can use only those tables; `dashboard_reader` cannot see the `auth` schema.
   Accounts are included in database backups (hashes only); `restore_db.sh` re-applies the grants.
 - A session lasts 12 hours (`SESSION_HOURS` in `.env` to change it). The cookie is signed, HttpOnly,
-  SameSite=strict; set `COOKIE_SECURE=1` when serving over https.
+  SameSite=strict, and Secure whenever the browser came over https (the Dev Tunnel) — `COOKIE_SECURE=1`
+  forces Secure everywhere.
+- Logging out ends that session on the server too: the cookie's signature goes into `auth.revoked_session`
+  (checked on every request, rows deleted once the cookie would have expired anyway), so a copied cookie
+  stops working at once. Other devices stay logged in; changing the password ends them all.
 - 5 wrong passwords for one email address from one address within 10 minutes lock it for the rest of those 10 minutes.
+  Attempts for the same address and email run one at a time, so parallel guesses cannot get past the limit.
+- Passwords are 8–256 characters (longer input is refused before the deliberately slow hash runs).
 
 ## Targets on the dashboard (目標設定 — FR-13, NFR-04)
 
@@ -212,6 +251,9 @@ SalesPage "Ask about the results" chat). Questions are answered from the dashboa
 3. The model must use only looked-up numbers, state the period, and say when the data does not show something.
    Every number in the answer is checked against what was fetched; any it cannot find is shown under the answer
    as "Numbers not found in the data". The panel also lists which data was used.
+   When the answer compares values or describes a trend, the model adds up to two charts (`show_chart`: line for a
+   trend, bar for a comparison). Every chart value must be in the looked-up data (`chat.make_chart`); otherwise the
+   chart is refused and the model has to correct it. Charts are saved with the answer (`meta.charts`) and come back with the history.
 4. Conversations are saved per login in `chat.message` (`db/chat.sql`, written via `dashboard_auth`); each user sees
    only their own history (History, new chat, delete).
 
@@ -253,6 +295,8 @@ read `src`, `mart`, `dim`, `meta`, `rule`, and cannot change settings. Built by 
 | `app.a_ai(from, to)`, `app.a_ai_daily(from, to)` | A: AI traffic by service (ChatGPT…), CV, share, previous period, cpc sessions (`db/phase1.sql`) |
 | `app.a_drivers(grain, start, compare)` | A: which GA4 channel drove the change (prev / ly) |
 | `app.a_forecast_weekday(asof)` | A: month landing with the same-weekday average of the last 4 weeks |
+| `app.a_hourly_grid(from, to [, channel])` | A 時間帯: weekday × hour average sessions, CV, CVR (GA4; `db/hourly.sql`) |
+| `app.a_hourly_line(from, to [, channel])` | A 時間帯: per-hour daily average vs the 4 previous same weekdays (one day) or the previous period |
 | `app.ga4_provisional_from()` | first GA4 date shown as 暫定 |
 | `app.a_month_achievement()` | A: 月別の目標達成 — each month × KPI vs target, 〇△× (FR-12) |
 | `app.target_bounds()` | first/last date with a target: the range of the 確認日 picker (FR-14) |
@@ -307,7 +351,7 @@ Search Console has no tokens; the script shows its API calls instead.
 The SEO team needs the numbers before 09:00 (requirement NFR-01), but GA4 is not complete until about noon
 the next day (GA4集計マニュアル). So the job runs twice: **07:30** (yesterday shown as 暫定) and **12:30**
 (replaces it). Each run re-pulls GA4's last 4 days and GSC's last 7 days of final data; upsert overwrites
-them. The dashboard marks the last `ga4_provisional_days` (3) GA4 days as 暫定.
+them. The hourly jobs ride on the same runs (GA4 last 4 days by hour; GSC the ~10 days of hourly data it keeps). The dashboard marks the last `ga4_provisional_days` (3) GA4 days as 暫定.
 
 After each run, `meta.run_daily_checks()` records checks in `meta.run_check` (API errors, freshness, missing
 days, channel sum vs GA4 total, unassigned channels, row counts, AI rows). Warnings show as a banner on every
@@ -315,7 +359,7 @@ screen and on 設定・データ確認. To also post them to chat, set a webhook
 webhook — body `{"text": ...}`) in `config.toml` `[alert] webhook_url` or the `ALERT_WEBHOOK_URL` env var.
 
 WSL cron (only runs while the PC and WSL are on). cron never makes up a missed slot, so
-`scripts/daily.sh --catchup` runs at WSL start and every 30 minutes: if the latest slot (07:30 or 12:30) has
+`scripts/daily.sh --catchup` runs at WSL start and every 30 minutes (at :15 and :45, so it never starts in the same minute as the 07:30 / 12:30 run): if the latest slot (07:30 or 12:30) has
 no successful run, it runs the update then. The check only reads `out/last_daily_ok`, which every successful
 run of `scripts/daily.sh` writes. `flock` keeps it to one update at a time. A failed run does not update the
 stamp, so the next check tries again. If the database isn't up yet after a reboot, it waits for the next check.
@@ -327,7 +371,7 @@ stamp, so the next check tries again. If the database isn't up yet after a reboo
 0 13 * * 4 "<repo>/scripts/run.sh" inspect-pages --all-weeks --limit 40 --skip-days 28 >> "<repo>/cron.log" 2>&1
 0 9 * * 1 "<repo>/scripts/quota.sh" --days 7 >> "<repo>/cron.log" 2>&1
 @reboot sleep 90 && "<repo>/scripts/daily.sh" --catchup >> "<repo>/cron.log" 2>&1
-*/30 * * * * "<repo>/scripts/daily.sh" --catchup >> "<repo>/cron.log" 2>&1
+15,45 * * * * "<repo>/scripts/daily.sh" --catchup >> "<repo>/cron.log" 2>&1
 ```
 
 For production, run the same command on an always-on server or Cloud Run job with a service account.
