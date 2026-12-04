@@ -1,0 +1,273 @@
+<title>GA4 &amp; GSC Data Plan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+JP:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: one reading column (~760px) with wide tables allowed to scroll inside their own box. */
+:root {
+  --bg: #f6f7f9; --surface: #ffffff; --fg: #1b2230; --muted: #5a6477; --line: #dde1e8;
+  --accent: #2456a6; --accent-soft: #e6edf8;
+  --ok: #1e7a4c; --ok-soft: #e3f3ea; --warn: #9a5b00; --warn-soft: #fbf0dc; --bad: #a3322b; --bad-soft: #f9e3e1;
+  --f-display: "Space Grotesk", "IBM Plex Sans", "IBM Plex Sans JP", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", "IBM Plex Sans JP", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12161d; --surface: #1a2029; --fg: #e4e8ef; --muted: #9aa4b5; --line: #2c3441;
+  --accent: #7ea7ec; --accent-soft: #1f2c42;
+  --ok: #6fcf9b; --ok-soft: #173326; --warn: #e8b25c; --warn-soft: #3a2c14; --bad: #f08f86; --bad-soft: #3b1e1c;
+  color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #12161d; --surface: #1a2029; --fg: #e4e8ef; --muted: #9aa4b5; --line: #2c3441;
+  --accent: #7ea7ec; --accent-soft: #1f2c42;
+  --ok: #6fcf9b; --ok-soft: #173326; --warn: #e8b25c; --warn-soft: #3a2c14; --bad: #f08f86; --bad-soft: #3b1e1c;
+  color-scheme: dark; }
+
+body { background: var(--bg); color: var(--fg); font: 15px/1.65 var(--f-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+main { max-width: 780px; margin: 0 auto; padding-block: 40px 80px; display: grid; gap: 40px; }
+header { display: grid; gap: 10px; }
+.eyebrow { font: 500 12px/1 var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+h1 { font: 600 34px/1.15 var(--f-display); margin: 0; text-wrap: balance; letter-spacing: -.01em; }
+h2 { font: 600 22px/1.25 var(--f-display); margin: 0 0 12px; text-wrap: balance; }
+h3 { font: 600 16px/1.3 var(--f-body); margin: 20px 0 6px; }
+p { margin: 0 0 10px; max-width: 68ch; }
+.lede { font-size: 17px; color: var(--muted); max-width: 64ch; }
+section { display: grid; gap: 6px; min-width: 0; }
+code, .mono { font-family: var(--f-mono); font-size: .88em; }
+code { background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+pre { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; overflow-x: auto;
+  font: 13px/1.55 var(--f-mono); margin: 6px 0 10px; }
+pre code { background: none; padding: 0; }
+ul, ol { margin: 0 0 10px; padding-left: 22px; max-width: 68ch; }
+li { margin-bottom: 4px; }
+a { color: var(--accent); }
+
+.answers { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.answer { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; min-width: 0; }
+.answer b { display: block; font: 600 14px/1.35 var(--f-body); margin-bottom: 6px; }
+.answer span { color: var(--muted); font-size: 14px; }
+
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); margin: 6px 0 10px; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+th { font: 600 12px/1.3 var(--f-body); color: var(--muted); background: var(--bg); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.num { font-variant-numeric: tabular-nums; font-family: var(--f-mono); white-space: nowrap; text-align: right; }
+.wide { min-width: 680px; }
+
+.pill { display: inline-block; font: 600 11px/1 var(--f-body); padding: 4px 7px; border-radius: 999px; white-space: nowrap; letter-spacing: .02em; }
+.p-ok { background: var(--ok-soft); color: var(--ok); }
+.p-warn { background: var(--warn-soft); color: var(--warn); }
+.p-bad { background: var(--bad-soft); color: var(--bad); }
+.p-info { background: var(--accent-soft); color: var(--accent); }
+
+.callout { border: 1px solid var(--line); border-left: 4px solid var(--warn); background: var(--surface); border-radius: 6px; padding: 12px 14px; }
+.callout.urgent { border-left-color: var(--bad); }
+.callout p:last-child { margin-bottom: 0; }
+
+.timeline { display: grid; gap: 8px; margin: 8px 0 12px; }
+.bar-row { display: grid; grid-template-columns: 120px 1fr; gap: 10px; align-items: center; font-size: 13px; }
+.bar-track { position: relative; height: 22px; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+.bar { position: absolute; top: 0; bottom: 0; border-radius: 3px; display: flex; align-items: center; padding: 0 6px;
+  font: 500 11px/1 var(--f-mono); white-space: nowrap; overflow: hidden; }
+.bar.api { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent); }
+.bar.xl { background: var(--ok-soft); color: var(--ok); border: 1px solid var(--ok); }
+.bar.gone { background: var(--bad-soft); color: var(--bad); border: 1px dashed var(--bad); }
+.axis { display: grid; grid-template-columns: 120px 1fr; gap: 10px; font: 11px/1 var(--f-mono); color: var(--muted); }
+.axis div:last-child { display: flex; justify-content: space-between; }
+
+.steps { counter-reset: s; list-style: none; padding: 0; display: grid; gap: 8px; }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 28px 1fr; gap: 10px; margin: 0; }
+.steps li::before { content: counter(s); font: 600 13px/26px var(--f-mono); text-align: center; width: 26px; height: 26px;
+  border-radius: 50%; background: var(--accent-soft); color: var(--accent); }
+footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); padding-top: 14px; }
+@media (max-width: 520px) { h1 { font-size: 27px; } .bar-row, .axis { grid-template-columns: 84px 1fr; } }
+</style>
+
+<main>
+<header>
+  <div class="eyebrow">通販 dashboard · data intake · 2026-11-26</div>
+  <h1>Getting GA4 and Search Console data through the API</h1>
+  <p class="lede">What our seven department workbooks hold that the APIs can replace, how far back each API goes, the limits to plan around, what to store in the local database, and the daily automation.</p>
+</header>
+
+<section>
+  <h2>Summary</h2>
+  <div class="answers">
+    <div class="answer"><b>About half of the workbook data comes from GA4 or GSC</b><span>Two files are fully replaceable, three are partly, and two have no GA4 or GSC data (orders, rank tool).</span></div>
+    <div class="answer"><b>Search Console history is urgent</b><span>GSC keeps 16 months, so every day we wait loses a day. Run the GSC backfill first.</span></div>
+    <div class="answer"><b>Store the dashboard's grain plus what Google deletes</b><span>Don't store everything, and don't store only what's on screen. See the three tiers below.</span></div>
+    <div class="answer"><b>A daily script exists and is tested offline</b><span><code>ga4_gsc_sync.py</code> loads into the existing <code>schema.sql</code> tables. It hasn't yet run against the real Google accounts.</span></div>
+  </div>
+</section>
+
+<section>
+  <h2>1. What we have today, and what the API can replace</h2>
+  <p>Based on the seven files in <code>Salespage_data/</code> and their descriptions in <code>通販データファイル一覧.xlsx</code>.</p>
+  <div class="table-wrap"><table class="wide">
+    <tr><th>File · sheet</th><th>Source today</th><th>API</th><th>Target table</th><th>MVP</th></tr>
+    <tr><td>セールページGA4自動取得 · all 4 sheets</td><td>GA4, already automated by 1課 (Google Sheet)</td><td><span class="pill p-ok">GA4 full</span></td><td><code>src.campaign_page_daily</code></td><td>Yes</td></tr>
+    <tr><td>通販5カテゴリ集計 · 全体, PC, DIY, 中古販売, 中古買取, サービス</td><td>GA4 exploration export, pasted daily</td><td><span class="pill p-warn">GA4, definition to confirm</span></td><td><code>src.ga4_area_channel_daily</code>, <code>…_total_daily</code></td><td>Yes</td></tr>
+    <tr><td>通販5カテゴリ集計 · AIRAWデータ</td><td>GA4 exploration export</td><td><span class="pill p-ok">GA4 full</span></td><td><code>src.ga4_referral_daily</code></td><td>No (D-37)</td></tr>
+    <tr><td>通販5カテゴリ集計 · 目標, 月次予算</td><td>Typed targets</td><td><span class="pill p-bad">No API</span></td><td><code>src.target_monthly</code></td><td>Yes</td></tr>
+    <tr><td>キャンペーンページデータ集計 · セッション比較 sheets</td><td>GA4 + Clarity + orders + manual price checks</td><td><span class="pill p-warn">GA4 part only</span></td><td><code>src.campaign_page_daily</code></td><td>Yes</td></tr>
+    <tr><td>PC商品詳細ページ · GA4_日次 / 週次</td><td>GA4 funnel exploration, typed by hand</td><td><span class="pill p-warn">GA4, step URLs needed</span></td><td><code>src.ga4_metric_daily</code></td><td>Funnel view (D-03)</td></tr>
+    <tr><td>PC商品詳細ページ · カスタマイズ, USERGRAM</td><td>ISM/USA order exports, USERGRAM</td><td><span class="pill p-bad">No API</span></td><td><code>src.customisation_daily</code></td><td>No (D-35)</td></tr>
+    <tr><td>トップバナー調査 · トップローテ</td><td>GA4 explorations by banner link text</td><td><span class="pill p-warn">GA4, needs click dimension</span></td><td>not yet designed</td><td>Later</td></tr>
+    <tr><td>注力KW集計 · PCチーム, DIYチーム (GSC columns)</td><td>Search Console via Google Sheets</td><td><span class="pill p-ok">GSC full</span></td><td><code>src.gsc_query_daily</code></td><td>SEO member (D-38)</td></tr>
+    <tr><td>注力KW集計 · 定点, マウス 定点</td><td>Rank-tracking tool</td><td><span class="pill p-bad">No API</span></td><td><code>src.rank_check_daily</code></td><td>SEO member</td></tr>
+    <tr><td>本体分析TOOL · all sheets</td><td>ISM / T2 order report</td><td><span class="pill p-bad">No API</span></td><td><code>src.order_line</code></td><td>Yes</td></tr>
+  </table></div>
+  <p>The GA4 property is <code>289742651</code>, taken from the exploration links in トップバナー調査.</p>
+  <p>The <code>集計定義</code> sheet is JavaScript (<code>const CATEGORY_RULES</code>), and セールページGA4自動取得 is already an automatic pull. So 1課 or the SEO team already has an Apps Script calling the GA4 API. <b>Asking for that script is the fastest way to match their numbers exactly.</b></p>
+</section>
+
+<section>
+  <h2>2. Getting the history</h2>
+  <div class="callout urgent"><p><b>Search Console keeps only 16 months.</b> Today the earliest day still available is about <b>2025-07-27</b>, and one more day drops off every day. Older GSC values exist only in our files: the PC sheet from 2022-11, and the three Google Sheets listed in <code>過去の順位集計ファイル</code> from 2024-03. Load those from the files.</p></div>
+
+  <div class="timeline" aria-label="History available by source">
+    <div class="axis"><div></div><div><span>2023</span><span>2024</span><span>2025</span><span>2026</span><span>today</span></div></div>
+    <div class="bar-row"><div>GA4 API</div><div class="bar-track"><div class="bar api" style="left:0;right:0">aggregated data, back to the property start</div></div></div>
+    <div class="bar-row"><div>GA4_日次 xlsx</div><div class="bar-track"><div class="bar xl" style="left:0;right:2%">2023-01 → (funnel, by hand)</div></div></div>
+    <div class="bar-row"><div>5カテゴリ xlsx</div><div class="bar-track"><div class="bar xl" style="left:67%;right:4%">2025-09 →</div></div></div>
+    <div class="bar-row"><div>GSC API</div><div class="bar-track"><div class="bar gone" style="left:0;right:31%">deleted</div><div class="bar api" style="left:69%;right:0">16 mo</div></div></div>
+    <div class="bar-row"><div>GSC in xlsx</div><div class="bar-track"><div class="bar xl" style="left:0;right:0">PC keywords from 2022-11</div></div></div>
+  </div>
+
+  <h3>GA4</h3>
+  <ul>
+    <li>The Data API returns aggregated report data back to when the property started collecting. The 2- or 14-month <i>data retention</i> setting applies to explorations and funnel reports, not standard aggregated reports. We'll confirm this on day one by pulling an old month.</li>
+    <li>Proposed start: <b>2024-07-01</b>, the same as the sales history (D-34). That gives two full years for year-on-year comparison.</li>
+    <li>The backfill runs in <b>monthly chunks</b> with one day per row and stops or waits before the quota runs out. Estimated cost: ~30 months × ~16 requests ≈ 500 requests and roughly 5,000–15,000 tokens, which is under 10% of one day's property quota.</li>
+    <li><b>Keep the Excel history</b> for anything built with segments or funnel explorations: GA4_日次 since 2023, the banner log, and the campaign workbook. The API can't reproduce those exactly, and exploration data older than 14 months can't be pulled again.</li>
+  </ul>
+  <h3>Search Console</h3>
+  <ul>
+    <li>Pull the full 16 months <b>now</b> in three parts:
+      <ul>
+        <li>the 39 tracked keywords per day (9 PC + 30 DIY)</li>
+        <li>whole-site totals per day</li>
+        <li>an archive of every query per day</li>
+      </ul>
+    </li>
+    <li>That's about 1,700 API calls in total, far below GSC's limit of 1,200 calls per minute.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>3. Limits to plan around</h2>
+  <h3>GA4 Data API (standard property)</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Limit</th><th>Value</th><th>What we do</th></tr>
+    <tr><td>Tokens per property per day</td><td class="num">200,000</td><td>Shared with Looker Studio, the Sheets add-on and 1課's script. Our daily run uses an estimated ~100–300.</td></tr>
+    <tr><td>Tokens per property per hour</td><td class="num">40,000</td><td>Logged after every request.</td></tr>
+    <tr><td>Tokens per project per property per hour</td><td class="num">14,000</td><td>The backfill sleeps until the next hour when it gets close.</td></tr>
+    <tr><td>Concurrent requests</td><td class="num">10</td><td>The script makes requests one at a time.</td></tr>
+    <tr><td>Rows per request</td><td class="num">250,000</td><td>Pages with <code>offset</code>.</td></tr>
+    <tr><td>Dimensions / metrics per request</td><td class="num">9 / 10</td><td>We use 2–3 dimensions.</td></tr>
+    <tr><td>Data freshness</td><td>24–48 h</td><td>The daily run is at 12:30 JST and re-pulls the last 3 days (GA4集計マニュアル: "集計作業は12時以降").</td></tr>
+  </table></div>
+  <p>Checked on every response and written to the log:</p>
+  <ul>
+    <li><b>Thresholding:</b> rows are hidden for small counts when Google Signals is on.</li>
+    <li><b>"(other)" rows:</b> too many distinct values in one day.</li>
+    <li><b>Sampling.</b></li>
+  </ul>
+
+  <h3>Search Console API</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Limit</th><th>Value</th><th>What we do</th></tr>
+    <tr><td>History</td><td class="num">16 months</td><td>Backfill now, then archive daily.</td></tr>
+    <tr><td>Data delay</td><td>~2–3 days</td><td>Only <i>final</i> data is pulled, and the last 7 days are re-pulled each run.</td></tr>
+    <tr><td>Rows per request</td><td class="num">25,000</td><td>Pages with <code>startRow</code>.</td></tr>
+    <tr><td>Rows per day per search type</td><td>~50,000</td><td>The all-query archive is pulled one day at a time. Rare queries beyond the cap are lost.</td></tr>
+    <tr><td>Queries per minute</td><td class="num">1,200</td><td>Our backfill needs ~1,700 calls in total.</td></tr>
+    <tr><td>Anonymised queries</td><td>not returned</td><td>Query rows add up to <i>less</i> than the site total, so the total is stored separately.</td></tr>
+  </table></div>
+
+  <h3>The biggest risk: our numbers will not match the workbooks one-to-one</h3>
+  <div class="callout"><p>The workbooks were built with <b>GA4 explorations and segments</b>, for example "sessions that visited a PC page." <b>The Data API has no segments.</b> Its sessions and purchases follow the dimension you filter on:</p>
+  <ul>
+    <li><b>Filter by landing page:</b> sessions <i>and</i> purchases both count the sessions that <b>started</b> on an area page. The numbers are consistent, but they're a narrower definition than "visited". This is the script's default.</li>
+    <li><b>Filter by page viewed:</b> sessions count visits to the page, but purchases count only purchase events fired <i>on</i> that page. That's close to zero, because purchases happen on the order-complete page.</li>
+  </ul>
+  <p>The inventory already notes that セールページGA4自動取得 and the campaign workbook disagree for this reason.</p>
+  <p><b>Before we switch:</b></p>
+  <ol>
+    <li>Run <code>reconcile-areas</code> against 通販5カテゴリ集計 for a month.</li>
+    <li>Ask for 1課's script.</li>
+    <li>Agree one definition per measure with the SEO team.</li>
+    <li>Run four weeks in parallel (D-31).</li>
+  </ol>
+  <p>If the department needs the segment numbers exactly, the only route is the <b>BigQuery export</b>. It needs billing enabled, and it only has data from the day it's linked.</p></div>
+</section>
+
+<section>
+  <h2>4. What to put in the local database</h2>
+  <p>"Everything" isn't possible: the APIs have no user-level data and no segments, and full page × source × device dumps would be large and never read. "Only what's on screen" loses data Google deletes. The rule we propose:</p>
+  <p><b>Store counts at the grain the dashboard needs, plus anything Google will delete. Don't store anything that can be recalculated or pulled again.</b></p>
+  <div class="table-wrap"><table class="wide">
+    <tr><th>Tier</th><th>Data</th><th>Why</th><th>Rows / year (est.)</th></tr>
+    <tr><td><span class="pill p-ok">1 · store, shown</span></td><td>Area × channel sessions and purchases; area totals; sale pages per day; tracked keywords per day</td><td>The MVP screens and J3–J5 rules read these</td><td class="num">~60k</td></tr>
+    <tr><td><span class="pill p-info">2 · store, not shown yet</span></td><td>GSC every query per day and site totals; AI referrals; funnel steps once defined</td><td>GSC deletes after 16 months; the others are tiny and already requested by the SEO dashboard (WBS #48)</td><td class="num">~10–18M<br>(1–3 GB)</td></tr>
+    <tr><td><span class="pill p-bad">3 · don't store</span></td><td>CVR, rates, week/month sums, YoY, vs target; GA4 page-level dumps; raw events</td><td>Ratios are recalculated from counts (<code>Retail_Dashboard_DB/README.md</code> §4); GA4 aggregates can be pulled again at any time; raw events aren't in the API</td><td class="num">0</td></tr>
+  </table></div>
+  <p>Counts only, never ratios: a CVR can't be added or averaged across days, so the backend divides stored counts for whatever period the user picks. Each pull is recorded in <code>meta.import_batch</code>, so every number can be traced to the request that produced it.</p>
+</section>
+
+<section>
+  <h2>5. Daily automation</h2>
+  <p><code>Retail_Dashboard_DB/api_sync/ga4_gsc_sync.py</code> loads into the tables already designed in <code>schema.sql</code> v0.3, plus two GSC archive tables in <code>schema_additions.sql</code>.</p>
+  <div class="table-wrap"><table>
+    <tr><th>Command</th><th>Does</th></tr>
+    <tr><td><code>check</code></td><td>Tests login and access, shows the quota left, lists GA4 custom dimensions (to find the banner-click dimension) and the GSC properties you can read.</td></tr>
+    <tr><td><code>backfill --source gsc|ga4</code></td><td>Loads history in monthly chunks; quota-aware; safe to resume.</td></tr>
+    <tr><td><code>daily</code></td><td>Re-pulls GA4 D-1…D-3 and GSC's last 7 final days; upserts. Meant for cron at 12:30 JST.</td></tr>
+    <tr><td><code>reconcile-areas</code></td><td>Compares API totals per area with the 通販5カテゴリ集計 workbook, day by day.</td></tr>
+    <tr><td><code>--dry-run</code></td><td>Writes CSV instead of the database, so you can try the API side before the DB exists.</td></tr>
+  </table></div>
+  <ul>
+    <li><b>Safe to re-run:</b> every row is upserted on its primary key, so running the same day twice changes nothing.</li>
+    <li><b>Doesn't stop on one failure:</b> a GA4 failure doesn't stop the GSC pull.</li>
+    <li><b>Flags new channels:</b> a GA4 channel missing from チャネル定義 is added as "not reviewed" and logged. Two are missing today: <code>Organic Social - GALLERIA</code> and <code>Organic Social - THIRDWAVE</code>.</li>
+    <li><b>Area rules copied exactly:</b> the 38 rules in 集計定義 were extracted to <code>area_rules.json</code>. The 2,480-character PC rule is split into 3 equivalent filters, and all 128 alternatives were tested to match the same pages.</li>
+  </ul>
+  <p><b>Tested offline:</b> the script ran against a temporary PostgreSQL 18 loaded with <code>schema.sql</code>, using fake Google responses built from the real API types. Checks covered:</p>
+  <ul>
+    <li>all seven tables are filled</li>
+    <li>re-runs don't create duplicates</li>
+    <li>paging works (30,000 GSC rows in 2 pages)</li>
+    <li>fiscal period, Mon- and Wed-start weeks, and new-channel flagging are correct</li>
+    <li>39 keywords seed from 注力KW集計</li>
+  </ul>
+  <p><b>Not tested yet:</b> real GA4 and GSC responses, because credentials aren't set up on this machine.</p>
+</section>
+
+<section>
+  <h2>6. Next steps</h2>
+  <ol class="steps">
+    <li><span>Get read access to <b>Search Console</b> for the account that will run the script, and confirm the property name (<code>sc-domain:dospara.co.jp</code> or a URL-prefix property). GA4 Viewer is already in place.</span></li>
+    <li><span>In the Cloud project, enable the <i>Google Analytics Data API</i> and the <i>Google Search Console API</i>, then run <code>check</code>.</span></li>
+    <li><span>Run the <b>GSC backfill</b> immediately. It's the only data that's disappearing.</span></li>
+    <li><span>Run <code>reconcile-areas</code> for October and decide the area definition with the SEO team. Ask 1課 for their Apps Script.</span></li>
+    <li><span>Fill <code>dim.campaign_page</code> with sale-page URLs and dates (X8), and confirm the product-page pattern used for "clicks to product".</span></li>
+    <li><span>Get the page path of each funnel step from GA4集計マニュアル or the funnel exploration, then enable the <code>funnel</code> job.</span></li>
+    <li><span>Run the GA4 backfill from 2024-07-01, schedule <code>daily</code> on an always-on machine (WSL cron only runs while the PC is on), and start the four-week parallel run.</span></li>
+  </ol>
+  <h3>Open questions for the department</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Question</th><th>Ask</th><th>Blocks</th></tr>
+    <tr><td>In the area sheets, does a session count if it <i>visited</i> an area page or only if it <i>started</i> on one? Which segment is used?</td><td>SEO team</td><td>Area numbers</td></tr>
+    <tr><td>A page can match two areas (<code>/used</code> and <code>/used-buy</code>, <code>/note</code> and <code>/note/tfc-…-used</code>). Is it counted in both, or does the first rule win?</td><td>SEO team</td><td>Area numbers</td></tr>
+    <tr><td>Can we have the Apps Script behind セールページGA4自動取得 and 集計定義?</td><td>1課</td><td>Matching definitions</td></tr>
+    <tr><td>Which GA4 dimension holds the banner link text used in トップバナー調査?</td><td>Banner owner</td><td>Banner job</td></tr>
+    <tr><td>Should the Search Console archive also keep page-level data (query × page)? It's about 3–5× larger.</td><td>SEO member</td><td>Storage size</td></tr>
+    <tr><td>Is a BigQuery link acceptable (billing on a company Cloud project)?</td><td>IT / manager</td><td>Exact segment numbers</td></tr>
+  </table></div>
+</section>
+
+<footer>Sources: Salespage_data/*.xlsx, SalesPage_Requirements/通販データファイル一覧.xlsx and 通販ダッシュボード_当方決定事項.xlsx, Retail_Dashboard_DB/schema.sql and README.md (v0.3). Quota figures are Google's published standard-property limits; data volumes are estimates to confirm after the first backfill.</footer>
+</main>

@@ -1,0 +1,192 @@
+[
+ {
+  "area": "DIY",
+  "pattern": "^/(5pc_parts|5electric)/$",
+  "is_regex": true
+ },
+ {
+  "area": "DIY",
+  "pattern": "/parts_accessory",
+  "is_regex": false
+ },
+ {
+  "area": "DIY",
+  "pattern": "^/((5pc_parts|5electric)/shopping/br|5shopping/search\\.php\\?.*cate=bg[0-6])",
+  "is_regex": true
+ },
+ {
+  "area": "DIY",
+  "pattern": "^/SBR(100|1009|1016|1017|1042|1043|1044|1045|1062|1124|1132|1141|1144|1155|1187|119|1200|124|128|1285|1290|1291|1295|1297|1299|130|1301|1306|131|1315|1328|1329|1343|135|1374|1378|1385|1386|139|1394|1412|1416|1417|142|143|1476|1481|1482|1483|1484|1487|1491|1493|1494|1495|1497|1498|1501|1509|1513|1530|1534|1537|1572|1573|1574|1575|1576|1577|1579|1580|1581|1582|1583|1584|1585|1586|1587|1588|161|163|170|172|1739|1750|1753|1755|1762|1767|1770|179|190|199|201|203|204|216|218|219|241|245|250|251|252|274|275|276|279|280|281|282|283|286|287|292|293|295|296|297|304|306|310|315|318|321|329|332|35|381|391|392|394|395|397|400|404|405|408|414|417|419|421|422|423|425|439|444|448|449|450|451|455|466|468|471|486|496|514|515|516|517|518|529|530|538|539|540|541|546|548|549|55|551|558|571|572|574|576|58|583|584|592|608|611|618|626|679|71|746|749|755|775|777|78|788|789|79|81|82|83|860|897|914|918|920|922|936|937|955|958|959|965|967|980)$",
+  "is_regex": true
+ },
+ {
+  "area": "DIY",
+  "pattern": "^(/5shopping/detail_parts\\.php|/5sp/shopping/detail_parts\\.php).*bg=[0-6]",
+  "is_regex": true
+ },
+ {
+  "area": "DIY",
+  "pattern": "^/SBR(100|1009|1016|1017|1042|1043|1044|1045|1062|1124|1132|1141|1144|1155|1187|119|1200|124|128|1285|1290|1291|1295|1297|1299|130|1301|1306|131|1315|1328|1329|1343|135|1374|1378|1385|1386|139|1394|1412|1416|1417|142|143|1476|1481|1482|1483|1484|1487|1491|1493|1494|1495|1497|1498|1501|1509|1513|1530|1534|1537|1572|1573|1574|1575|1576|1577|1579|1580|1581|1582|1583|1584|1585|1586|1587|1588|161|163|170|172|1739|1750|1753|1755|1762|1767|1770|179|190|199|201|203|204|216|218|219|241|245|250|251|252|274|275|276|279|280|281|282|283|286|287|292|293|295|296|297|304|306|310|315|318|321|329|332|35|381|391|392|394|395|397|400|404|405|408|414|417|419|421|422|423|425|439|444|448|449|450|451|455|466|468|471|486|496|514|515|516|517|518|529|530|538|539|540|541|546|548|549|55|551|558|571|572|574|576|58|583|584|592|608|611|618|626|679|71|746|749|755|775|777|78|788|789|79|81|82|83|860|897|914|918|920|922|936|937|955|958|959|965|967|980)\\/IC.*\\.html",
+  "is_regex": true
+ },
+ {
+  "area": "DIY",
+  "pattern": "^(/5shopping/detail_set\\.php|/5sp/shopping/detail_set\\.php)",
+  "is_regex": true
+ },
+ {
+  "area": "DIY",
+  "pattern": "^/5sp/shopping/search\\.php\\?cate=bg[0-6]",
+  "is_regex": true
+ },
+ {
+  "area": "DIY",
+  "pattern": "/5info/cts_lp_jisaku",
+  "is_regex": false
+ },
+ {
+  "area": "DIY",
+  "pattern": "/5info/cts_jisaku",
+  "is_regex": false
+ },
+ {
+  "area": "DIY",
+  "pattern": "/5info/cts_lp_jisaku_.*",
+  "is_regex": true
+ },
+ {
+  "area": "DIY",
+  "pattern": "/BR(31|11|10|115|2172|12|13|83|95|164|64|107|101|156|155|161|159|51|181|184|98|520|230|203|118|52)$",
+  "is_regex": true
+ },
+ {
+  "area": "PC",
+  "pattern": "detail_prime",
+  "is_regex": false
+ },
+ {
+  "area": "PC",
+  "pattern": ".*MC.*\\.html",
+  "is_regex": true
+ },
+ {
+  "area": "PC",
+  "pattern": ".*/5(gamepc|desktop|create|note|tablet|business)/.*",
+  "is_regex": true
+ },
+ {
+  "area": "PC",
+  "pattern": ".*/game(pc|note).*",
+  "is_regex": true
+ },
+ {
+  "area": "PC",
+  "pattern": "/TC30",
+  "is_regex": false
+ },
+ {
+  "area": "PC",
+  "pattern": "/desktop",
+  "is_regex": false
+ },
+ {
+  "area": "PC",
+  "pattern": "/create",
+  "is_regex": false
+ },
+ {
+  "area": "PC",
+  "pattern": "/note",
+  "is_regex": false
+ },
+ {
+  "area": "PC",
+  "pattern": "^/5shopping/detail_prime\\.php.*&tg=(2|3|4|5|8|13|17)",
+  "is_regex": true
+ },
+ {
+  "area": "PC",
+  "pattern": "^/5sp/shopping/search\\.php.*tg=(2|3|4|5|8|13|17)",
+  "is_regex": true
+ },
+ {
+  "area": "PC",
+  "pattern": "bto",
+  "is_regex": false
+ },
+ {
+  "area": "PC",
+  "pattern": "/products/user-custom",
+  "is_regex": false
+ },
+ {
+  "area": "PC",
+  "pattern": ".*/category_top.php\\?cate=tg(2|3|4|5|8|13|17)",
+  "is_regex": true
+ },
+ {
+  "area": "PC",
+  "pattern": ".*(gamepc_recopc|cts_xbox_gamepass_pc|cts_wows|cts_wowp|cts_wot|cts_valorant_championstour|cts_unrealengine|cts_tie_amdcp|cts_the-outer-worlds|cts_tgs-detonator|cts_tgs2022|cts_tera|cts_steam|cts_stage0_hs_2022|cts_sqc|cts_spider_man_remastered|cts_so6|cts_sekiro|cts_sangokushi14|cts_rjl2021|cts_review_useries|cts_ranking_game_note|cts_ranking_game_desk|cts_ranking_game|cts_pso2ngs|cts_pso2|cts_pickup_rtx2060super_pc|cts_p5r|cts_ms_flight_simulator|cts_minecraft_dungeons|cts_mh_rise|cts_maplestory|cts_lp_ffxiv_hw|cts_lp_dqx|cts_lineage2|cts_leagueoflegends|cts_kakakucom_award2021|cts_intel_pcfes|cts_intel_cod|cts_halo_infinite|cts_guardiansofthegalaxy|cts_ghostrecon|cts_geforce-rtx-40|cts_geforce-rtx-30|cts_geforce-rtx-20|cts_gears-5|cts_gamingpc_choice|cts_gaming_device_recommend|cts_gaming_device_pad|cts_gaming_device_mousepad|cts_gaming_device_mouse|cts_gaming_device_monitor|cts_gaming_device_keyboard|cts_gaming_device_headset|cts_gaming_boot_camp|cts_gamepc_light_gamer|cts_gamepc_heavy_gamer|cts_game_environment|cts_game_device|cts_galleria_useries|cts_galleria_u_arcnote|cts_galleria_steam|cts_galleria_asc2|cts_galleria_nijisanji|cts_galleria_newnote_zxr|cts_galleria_gigacrysta|cts_galleria_feature_notepc|cts_galleria_14note_r|cts_forzahorizon5|cts_forzahorizon4|cts_ffxiv_shadowbringers_amd|cts_ffxiv_shadowbringers|cts_ffxiv_endwalker|cts_fanfest_ffxiv_2021_camp|cts_fanfest_ffxiv_2021|cts_esoccer_hs_championship2021|cts_elden_ring|cts_dospara_gameliner_howto_entry|cts_dospara_gameliner_account|cts_dirt5_game_campaign|cts_deeeer-simulator|cts_death-stranding|cts_collab_zelarl|cts_collab_zackray|cts_collab_yufuna|cts_collab_windows10dsp|cts_collab_vspo|cts_collab_vart|cts_collab_shizuku|cts_collab_shibuyaharu|cts_collab_shaka|cts_collab_serorinne|cts_collab_scarz|cts_collab_nigg|cts_collab_nephrite|cts_collab_masanorich|cts_collab_lineage2m|cts_collab_galgunreturns|cts_collab_detonator|cts_collab_crazyraccoon|cts_collab_bbignis|cts_collab_anninmiru|cts_collab_alphad|cts_cod_warzone|cts_cod_vanguard|cts_cod_mw|cts_closeup-galleria|cts_ccff7r|cts_call-of-duty-modern-warfare|cts_bonus_pso2|cts_bns|cts_blackdesertonline|cts_bio-village|cts_battlefield5|cts_battlefield-2042|cts_asus_gx501_fx504|cts_assettocorsa|cts_archeage|cts_arad|cts_another-eden|cts_and_galleria_winter_camp_2022|cts_and_galleria_summer_camp_2022|cts_and_galleria|cts_amd-ryzen|cts_amd_game_campaign_2023_01|cts_ad_galleria_note_b|cts_ad_galleria_note|cts_about_gamepc).*'",
+  "is_regex": true
+ },
+ {
+  "area": "PC",
+  "pattern": "/LBR1$",
+  "is_regex": true
+ },
+ {
+  "area": "サービス",
+  "pattern": "/service/share.php",
+  "is_regex": false
+ },
+ {
+  "area": "サービス",
+  "pattern": "/service/",
+  "is_regex": false
+ },
+ {
+  "area": "サービス",
+  "pattern": "/5info/cts_receive_service_w.html",
+  "is_regex": false
+ },
+ {
+  "area": "サービス",
+  "pattern": "/5info/cts_installation_service_cart_popup.html",
+  "is_regex": false
+ },
+ {
+  "area": "サービス",
+  "pattern": "/5info/cts_premium_member.html",
+  "is_regex": false
+ },
+ {
+  "area": "中古販売",
+  "pattern": "/used",
+  "is_regex": false
+ },
+ {
+  "area": "中古販売",
+  "pattern": "^/SBR(1391|1392|1514|1515|1516|1517|1518|1519|1520|1521|1522|1523|1524|1525|1526|1527|1528|1566|1567|1568|1569|1570|1795|1800|1895|1896|1897|1898|1902|1903|1912|1913|1918|1919|1920|1960|1961)",
+  "is_regex": true
+ },
+ {
+  "area": "中古販売",
+  "pattern": "^/SBR(1391|1392|1514|1515|1516|1517|1518|1519|1520|1521|1522|1523|1524|1525|1526|1527|1528|1566|1567|1568|1569|1570|1795|1800|1895|1896|1897|1898|1902|1903|1912|1913|1918|1919|1920|1960|1961)\\/IC.*\\.html",
+  "is_regex": true
+ },
+ {
+  "area": "中古販売",
+  "pattern": "^/BR(|234|244|242|used-gaming-device|243)",
+  "is_regex": true
+ },
+ {
+  "area": "中古販売",
+  "pattern": "^/(gamepc/cts_str_gamepc_used_merit_demerit|5info/cts_str_used_pc_shobun|tfc-pc-recommended-used|note/tfc-laptop-used-with-office|note/tfc-laptop-where-to-buy-used)\\.html(\\?.*)?$",
+  "is_regex": true
+ },
+ {
+  "area": "中古買取",
+  "pattern": "/used-buy",
+  "is_regex": false
+ }
+]

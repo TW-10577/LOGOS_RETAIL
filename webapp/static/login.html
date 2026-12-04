@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="ja" translate="no" class="notranslate">
+<head>
+<meta charset="utf-8"><link rel="icon" href="data:,">
+<meta name="google" content="notranslate">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ログイン｜SEO Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Figtree:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Third Wave brand (info.twave.co.jp): navy gradient 135deg #011976 → #0e32aa; type: same as the dashboard — Figtree (UI) + Newsreader (title) + Noto Sans JP (Japanese) */
+:root{
+  --navy:#011976; --navy-2:#0e32aa; --grad:linear-gradient(135deg,#011976 0%,#0e32aa 100%);
+  --ink:#1f1f1f; --sub:#707070; --line:#bdc3d8; --ph:#9a9fb0; --paper:#f0f0f0; --link:#0e32aa;
+  --red-soft:#fdeeee; --red-ink:#a3201b; --red-line:#f3b4b1;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{min-height:100vh;color:var(--ink);font-family:"Figtree","Noto Sans JP","Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic",Meiryo,sans-serif;font-size:14px;line-height:1.5;
+  background:#f4f7ff;display:flex;flex-direction:column;position:relative}
+.bg{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #8fa3e8;outline-offset:2px}
+
+.topbar{display:flex;justify-content:flex-end;align-items:center;gap:12px;padding:18px 28px 0}
+.brand{display:flex;align-items:center;gap:14px;color:var(--navy)}
+.brand .logo{height:26px;width:auto;display:block}
+.brand .app{border-left:1px solid var(--line);padding-left:14px;font-weight:700;font-size:14px;line-height:1.3}
+.lang{display:inline-flex;gap:2px;padding:3px;background:#eef1f8;border-radius:10px;box-shadow:0 1px 4px rgba(30,64,160,.06)}
+.lang button{border:0;background:transparent;color:#7a8199;min-width:40px;min-height:30px;padding:0 10px;border-radius:7px;font-size:12px;font-weight:700;letter-spacing:.08em;transition:background .15s,color .15s}
+.lang button[aria-pressed="true"]{background:var(--navy);color:#fff;box-shadow:0 2px 6px rgba(1,25,118,.25)}
+.lang button:not([aria-pressed="true"]):hover{color:var(--navy)}
+@media (max-width:640px){.topbar{padding:14px 16px 0}.brand .logo{height:20px}.brand .app{font-size:12px;padding-left:10px}.brand{gap:10px}}
+
+.wrap{flex:1;display:flex;align-items:flex-start;justify-content:center;padding:40px 16px 56px}
+@media (min-height:760px){.wrap{align-items:center;padding-top:16px}}
+.card{width:100%;max-width:380px;background:rgba(255,255,255,.96);border-radius:18px;padding:24px 26px 22px;box-shadow:0 18px 48px rgba(30,64,160,.14),0 2px 6px rgba(30,64,160,.06)}
+@media (max-width:420px){.card{padding:26px 20px 24px}}
+.card-logo{display:block;height:30px;width:auto;margin:0 auto 8px}
+.card-app{text-align:center;color:var(--navy);font-family:"Newsreader","Noto Serif JP",Georgia,serif;font-weight:500;font-size:22px;letter-spacing:0;line-height:1.2;margin:0 0 18px}
+.en{display:block;text-align:center;font-family:"Josefin Sans",sans-serif;font-weight:700;font-size:13px;letter-spacing:.14em;color:var(--navy-2);margin-bottom:6px}
+h1{margin:0 0 22px;text-align:center;font-size:28px;font-weight:700;color:var(--ink)}
+
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:#eef1f8;border-radius:12px;margin-bottom:18px}
+.tabs button{border:0;background:transparent;color:var(--ink);min-height:38px;font-size:14px;font-weight:700;border-radius:9px;transition:background .15s,color .15s}
+.tabs button[aria-selected="true"]{background:var(--navy);color:#fff;box-shadow:0 4px 10px rgba(1,25,118,.25)}
+.tabs button:not([aria-selected="true"]):hover{background:#e2e7f3}
+
+form{display:flex;flex-direction:column;gap:12px}
+.field label{display:block;margin:0 0 5px 2px;font-size:11px;font-weight:700;letter-spacing:.12em;color:#4a5470}
+.field input{width:100%;font:inherit;font-size:14px;border:1px solid #d9e0f0;border-radius:9px;padding:9px 14px;min-height:42px;background:#eef2fb;color:var(--ink)}
+.field input::placeholder{color:var(--ph)}
+.field input:focus{border-color:var(--navy-2);background:#fff;outline:none;box-shadow:0 0 0 3px rgba(14,50,170,.15)}
+.hint{font-size:12px;color:var(--sub);margin:-6px 2px 0}
+.submit{display:flex;align-items:center;justify-content:center;gap:10px;border:0;border-radius:10px;min-height:44px;margin-top:4px;box-shadow:0 8px 18px rgba(1,25,118,.25);color:#fff;font-size:15px;font-weight:700;letter-spacing:.04em;background:var(--grad)}
+.submit:hover{filter:brightness(1.12)}
+.submit:disabled{opacity:.65;cursor:wait}
+.submit .arrow{font-size:20px;line-height:1}
+.submit:disabled .arrow{display:none}
+.foot{text-align:center;color:#4a5470;font-size:13px;padding:0 16px 22px}
+.switch{text-align:center;margin:16px 0 0;font-size:13px;color:var(--sub)}
+.switch a{color:var(--link);font-weight:700;text-decoration:none}
+.switch a:hover{text-decoration:underline}
+.msg{background:var(--red-soft);border:1px solid var(--red-line);color:var(--red-ink);border-radius:10px;padding:10px 14px;font-size:13px}
+.msg a{color:inherit;font-weight:700}
+.msg.ok{background:#ecf7f0;border-color:#a9dcbc;color:#1d6b3c}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+[hidden]{display:none!important}
+/* language: plain text options, active one underlined (same as the dashboard top bar) */
+.lang{background:none;box-shadow:none;border-radius:0;padding:0;gap:0;align-items:center}
+.lang button{position:relative;min-width:0;min-height:34px;padding:0 10px;border-radius:4px;background:none;box-shadow:none;color:#5F6884;font-size:13px;font-weight:500;letter-spacing:.08em;cursor:pointer}
+.lang button + button::before{content:"";position:absolute;left:0;top:50%;height:14px;margin-top:-7px;border-left:1px solid #E1E5EF}
+.lang button:not([aria-pressed="true"]):hover{background:none;color:var(--ink)}
+.lang button[aria-pressed="true"]{background:none;color:var(--navy);font-weight:700;box-shadow:none}
+.lang button[aria-pressed="true"]::after{content:"";position:absolute;left:10px;right:10px;bottom:4px;height:2px;border-radius:1px;background:var(--navy)}
+.lang button:focus{outline:none}
+.lang button:focus-visible{outline:2px solid #C9D3EE;outline-offset:1px}
+</style>
+</head>
+<body>
+<svg class="bg" aria-hidden="true" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg-base" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#eef3ff"/><stop offset=".5" stop-color="#f8faff"/><stop offset="1" stop-color="#ecf2ff"/>
+    </linearGradient>
+    <linearGradient id="bg-wave-tr" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8fb2ff" stop-opacity=".55"/><stop offset="1" stop-color="#cfdcff" stop-opacity=".15"/>
+    </linearGradient>
+    <linearGradient id="bg-wave-bl" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#8fb2ff" stop-opacity=".6"/><stop offset=".7" stop-color="#d6e2ff" stop-opacity=".1"/>
+    </linearGradient>
+    <linearGradient id="bg-streak" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0"/><stop offset=".5" stop-color="#ffffff" stop-opacity=".75"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1440" height="900" fill="url(#bg-base)"/>
+  <path d="M930 0C1080 150 1240 300 1440 380V0Z" fill="url(#bg-wave-tr)"/>
+  <path d="M1080 0C1200 130 1320 220 1440 250V0Z" fill="url(#bg-wave-tr)"/>
+  <path d="M760 900C980 640 1200 520 1440 470V520C1220 570 1010 690 840 900Z" fill="url(#bg-streak)"/>
+  <path d="M0 520C260 560 560 700 800 900H0Z" fill="url(#bg-wave-bl)"/>
+  <path d="M0 680C220 700 420 790 560 900H0Z" fill="url(#bg-wave-bl)"/>
+  <path d="M0 430C300 470 620 610 900 900H860C600 640 300 510 0 480Z" fill="url(#bg-streak)"/>
+</svg>
+<div class="topbar">
+  <div class="lang" role="group" aria-label="Language / 言語">
+    <button id="lang-en" type="button" lang="en" aria-label="English" aria-pressed="false">EN</button>
+    <button id="lang-ja" type="button" lang="ja" aria-label="日本語" aria-pressed="true">JP</button>
+  </div>
+</div>
+<div class="wrap">
+  <main class="card">
+    <svg class="card-logo" role="img" aria-label="Third Wave" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="240" height="50.701" viewBox="0 0 240 50.701"><defs><clipPath id="tw-logo-clip-card"><rect width="240" height="50.701" fill="none"/></clipPath></defs><g clip-path="url(#tw-logo-clip-card)"><path d="M61.8,13.637a7.236,7.236,0,0,1-.043.854,2.317,2.317,0,0,1-.129.569.791.791,0,0,1-.216.32.447.447,0,0,1-.285.1H55.534v18a.48.48,0,0,1-.112.311.786.786,0,0,1-.37.225,3.7,3.7,0,0,1-.7.138,11.81,11.81,0,0,1-2.191,0,3.678,3.678,0,0,1-.7-.138.792.792,0,0,1-.371-.225.48.48,0,0,1-.112-.311v-18h-5.59a.437.437,0,0,1-.294-.1.83.83,0,0,1-.207-.32,2.317,2.317,0,0,1-.129-.569,6.927,6.927,0,0,1-.043-.854,7.354,7.354,0,0,1,.043-.881,2.368,2.368,0,0,1,.129-.578.731.731,0,0,1,.207-.31.464.464,0,0,1,.294-.1H61.126a.475.475,0,0,1,.285.1.7.7,0,0,1,.216.31,2.368,2.368,0,0,1,.129.578,7.68,7.68,0,0,1,.043.881" transform="translate(22.25 5.858)" fill="#1a1311"/><path d="M75.217,33.516a.483.483,0,0,1-.112.311.79.79,0,0,1-.371.223,3.547,3.547,0,0,1-.69.138,9.075,9.075,0,0,1-1.087.052,9.492,9.492,0,0,1-1.113-.052,3.388,3.388,0,0,1-.69-.138.788.788,0,0,1-.362-.223.481.481,0,0,1-.111-.311V24.491H62.327v9.024a.5.5,0,0,1-.1.311.716.716,0,0,1-.361.223,3.571,3.571,0,0,1-.69.138,11.569,11.569,0,0,1-2.2,0,3.564,3.564,0,0,1-.7-.138.791.791,0,0,1-.371-.223.483.483,0,0,1-.112-.311V12.43a.476.476,0,0,1,.112-.31.78.78,0,0,1,.371-.225,3.549,3.549,0,0,1,.7-.139,11.906,11.906,0,0,1,2.2,0,3.557,3.557,0,0,1,.69.139.707.707,0,0,1,.361.225.494.494,0,0,1,.1.31v8.2h8.352v-8.2a.474.474,0,0,1,.111-.31.777.777,0,0,1,.362-.225,3.374,3.374,0,0,1,.69-.139,9.877,9.877,0,0,1,1.113-.051,9.444,9.444,0,0,1,1.087.051,3.533,3.533,0,0,1,.69.139.78.78,0,0,1,.371.225.476.476,0,0,1,.112.31Z" transform="translate(28.754 5.824)" fill="#1a1311"/><path d="M77.071,33.516a.483.483,0,0,1-.112.311.783.783,0,0,1-.371.223,3.523,3.523,0,0,1-.69.138,11.569,11.569,0,0,1-2.2,0,3.569,3.569,0,0,1-.7-.138.791.791,0,0,1-.371-.223.483.483,0,0,1-.112-.311V12.43a.476.476,0,0,1,.112-.31.777.777,0,0,1,.38-.225,3.7,3.7,0,0,1,.7-.139,9.444,9.444,0,0,1,1.087-.051,9.613,9.613,0,0,1,1.1.051,3.509,3.509,0,0,1,.69.139.773.773,0,0,1,.371.225.476.476,0,0,1,.112.31Z" transform="translate(36.082 5.824)" fill="#1a1311"/><path d="M95.2,33.516a.67.67,0,0,1-.069.319.562.562,0,0,1-.328.216,3.329,3.329,0,0,1-.759.121q-.5.034-1.363.034-.726,0-1.156-.034a2.628,2.628,0,0,1-.683-.13.735.735,0,0,1-.352-.241,1.307,1.307,0,0,1-.174-.355l-2-4.985q-.364-.847-.708-1.5a4.731,4.731,0,0,0-.768-1.095,2.787,2.787,0,0,0-.973-.665,3.382,3.382,0,0,0-1.277-.225H83.174v8.508a.479.479,0,0,1-.112.31.784.784,0,0,1-.371.225,3.644,3.644,0,0,1-.689.138,11.584,11.584,0,0,1-2.2,0,3.684,3.684,0,0,1-.7-.138.729.729,0,0,1-.362-.225.5.5,0,0,1-.1-.31V13.206a1.38,1.38,0,0,1,.388-1.1,1.418,1.418,0,0,1,.958-.337h5.779q.881,0,1.45.036c.38.022.725.051,1.036.085a9.48,9.48,0,0,1,2.425.656A5.818,5.818,0,0,1,92.5,13.766a5.085,5.085,0,0,1,1.147,1.778,6.5,6.5,0,0,1,.4,2.356,6.921,6.921,0,0,1-.285,2.046,5.247,5.247,0,0,1-.837,1.647,5.522,5.522,0,0,1-1.363,1.259,7.386,7.386,0,0,1-1.847.863,5.147,5.147,0,0,1,.94.587,4.975,4.975,0,0,1,.828.836,8.138,8.138,0,0,1,.734,1.123,14.667,14.667,0,0,1,.672,1.423l1.881,4.4q.258.656.346.958a1.863,1.863,0,0,1,.085.475m-5.85-15.151a3.322,3.322,0,0,0-.5-1.863,2.729,2.729,0,0,0-1.64-1.071,6.4,6.4,0,0,0-.785-.138,11.017,11.017,0,0,0-1.216-.052H83.174v6.333h2.312a5.573,5.573,0,0,0,1.691-.232,3.4,3.4,0,0,0,1.209-.656,2.691,2.691,0,0,0,.725-1.009,3.43,3.43,0,0,0,.241-1.312" transform="translate(39.128 5.858)" fill="#1a1311"/><path d="M110.245,22.611a15.277,15.277,0,0,1-.8,5.254,8.912,8.912,0,0,1-2.3,3.563,9.228,9.228,0,0,1-3.65,2.028,17.856,17.856,0,0,1-5.116.647H93.04a1.406,1.406,0,0,1-.957-.335,1.381,1.381,0,0,1-.389-1.1V13.206a1.381,1.381,0,0,1,.389-1.1,1.414,1.414,0,0,1,.957-.337h5.73a16.032,16.032,0,0,1,5.065.7,9.178,9.178,0,0,1,3.5,2.071,8.9,8.9,0,0,1,2.166,3.391,13.54,13.54,0,0,1,.741,4.677m-4.693.154a11.217,11.217,0,0,0-.371-2.95,6.282,6.282,0,0,0-1.191-2.365,5.522,5.522,0,0,0-2.106-1.56,8.522,8.522,0,0,0-3.373-.562h-2.3V30.514H98.58a8.925,8.925,0,0,0,3.14-.484,5.253,5.253,0,0,0,2.131-1.459,6.3,6.3,0,0,0,1.277-2.423,12.149,12.149,0,0,0,.422-3.383" transform="translate(45.626 5.858)" fill="#1a1311"/><path d="M130.1,32.98a1.945,1.945,0,0,1-.285.665,1.107,1.107,0,0,1-.544.379,3.607,3.607,0,0,1-.932.172c-.38.03-.863.043-1.45.043-.656,0-1.182-.013-1.578-.043a3.454,3.454,0,0,1-.942-.172.964.964,0,0,1-.5-.379,2.059,2.059,0,0,1-.241-.665l-3.572-14.149h-.034L116.638,32.98a2.037,2.037,0,0,1-.241.647.989.989,0,0,1-.491.388,3.052,3.052,0,0,1-.915.181c-.386.03-.894.043-1.526.043-.668,0-1.2-.013-1.6-.043a3.441,3.441,0,0,1-.939-.172.946.946,0,0,1-.5-.379,2.313,2.313,0,0,1-.259-.665L105.095,13.5a5.283,5.283,0,0,1-.172-.975.636.636,0,0,1,.2-.542,1.228,1.228,0,0,1,.708-.234q.492-.043,1.372-.043.811,0,1.285.025a2.456,2.456,0,0,1,.716.121.569.569,0,0,1,.328.276,1.889,1.889,0,0,1,.138.509l3.918,17.1h.016l4.073-16.98a1.951,1.951,0,0,1,.181-.535.732.732,0,0,1,.379-.319,2.543,2.543,0,0,1,.734-.156q.465-.043,1.243-.043.827,0,1.319.034a2.512,2.512,0,0,1,.759.147.78.78,0,0,1,.388.319,1.808,1.808,0,0,1,.19.553l4.211,16.98h.033l3.918-17.049a2.247,2.247,0,0,1,.138-.475.629.629,0,0,1,.328-.31,2.185,2.185,0,0,1,.69-.156q.449-.043,1.259-.043.759,0,1.182.043a.982.982,0,0,1,.613.234.681.681,0,0,1,.165.56,6.374,6.374,0,0,1-.181,1.009Z" transform="translate(52.207 5.824)" fill="#1a1311"/><path d="M144.488,32.445a5.928,5.928,0,0,1,.259.984.594.594,0,0,1-.138.544,1.114,1.114,0,0,1-.672.225c-.323.028-.765.043-1.328.043q-.881,0-1.373-.025a3.51,3.51,0,0,1-.75-.1.685.685,0,0,1-.362-.217,1.151,1.151,0,0,1-.172-.362l-1.5-4.485h-8.386l-1.415,4.365a1.413,1.413,0,0,1-.181.406.75.75,0,0,1-.362.259,2.646,2.646,0,0,1-.708.129q-.456.034-1.2.034a11.479,11.479,0,0,1-1.243-.052.943.943,0,0,1-.621-.25.672.672,0,0,1-.12-.56,5.567,5.567,0,0,1,.259-.967L131.357,12.6a1.709,1.709,0,0,1,.241-.475.85.85,0,0,1,.44-.276,3.51,3.51,0,0,1,.837-.121q.535-.025,1.415-.025,1.018,0,1.622.025a4.382,4.382,0,0,1,.94.121.889.889,0,0,1,.482.285,1.722,1.722,0,0,1,.252.518ZM134.239,16.07h-.018l-3.157,9.49H137.4Z" transform="translate(61.801 5.824)" fill="#1a1311"/><path d="M149.423,33.344a1.429,1.429,0,0,1-.225.475.859.859,0,0,1-.448.276,3.674,3.674,0,0,1-.846.121q-.535.025-1.4.025c-.46,0-.855,0-1.182-.009s-.608-.019-.837-.043a2.743,2.743,0,0,1-.562-.1,1.316,1.316,0,0,1-.362-.172.709.709,0,0,1-.223-.25,2.123,2.123,0,0,1-.148-.371L136.551,13.5a5.187,5.187,0,0,1-.252-.984.575.575,0,0,1,.172-.544,1.343,1.343,0,0,1,.734-.223c.346-.028.828-.043,1.45-.043q.793,0,1.243.034a2.806,2.806,0,0,1,.69.121.583.583,0,0,1,.335.259,2.526,2.526,0,0,1,.181.431l5.436,17.221h.016l5.333-17.135a1.784,1.784,0,0,1,.172-.475.69.69,0,0,1,.353-.285,2.452,2.452,0,0,1,.716-.138q.467-.034,1.277-.034a11.3,11.3,0,0,1,1.234.051.9.9,0,0,1,.6.25.677.677,0,0,1,.1.562,6.427,6.427,0,0,1-.267.966Z" transform="translate(67.817 5.824)" fill="#1a1311"/><path d="M164.656,32.325a6.818,6.818,0,0,1-.043.837,2.2,2.2,0,0,1-.129.544.7.7,0,0,1-.216.3.466.466,0,0,1-.285.1H152.766a1.407,1.407,0,0,1-.957-.337,1.381,1.381,0,0,1-.389-1.1V13.206a1.381,1.381,0,0,1,.389-1.1,1.413,1.413,0,0,1,.957-.335h11.147a.467.467,0,0,1,.277.085.674.674,0,0,1,.207.3,2.386,2.386,0,0,1,.13.553,7.011,7.011,0,0,1,.042.854,6.7,6.7,0,0,1-.042.821,2.23,2.23,0,0,1-.13.542.73.73,0,0,1-.207.3.437.437,0,0,1-.277.094h-7.972V20.78h6.747a.476.476,0,0,1,.286.1.714.714,0,0,1,.216.294,2.025,2.025,0,0,1,.129.535,7.838,7.838,0,0,1,0,1.647,2.037,2.037,0,0,1-.129.527.653.653,0,0,1-.216.285.51.51,0,0,1-.286.087h-6.747v6.3h8.042a.474.474,0,0,1,.285.094.719.719,0,0,1,.216.3,2.166,2.166,0,0,1,.129.544,6.818,6.818,0,0,1,.043.837" transform="translate(75.344 5.859)" fill="#1a1311"/><path d="M23.565,36.249,36.573,7.238H23.516L7.808,42.272Z" transform="translate(3.885 3.601)" fill="#001976"/><path d="M8.3,40.04,21,11.711H7.94L0,29.42Z" transform="translate(0 5.827)" fill="#001976"/><path d="M28.826,50.7,51.559,0,33.642,10.838,20.529,40.081Z" transform="translate(10.215 0)" fill="#001976"/></g></svg>
+    <div class="card-app" data-t="brand">SEO Dashboard</div>
+    <div class="tabs" role="tablist" aria-label="ログイン / 新規登録">
+      <button id="tab-login" role="tab" type="button" aria-selected="true" aria-controls="form" data-t="tabLogin">ログイン</button>
+      <button id="tab-signup" role="tab" type="button" aria-selected="false" aria-controls="form" data-t="tabSignup">新規登録</button>
+    </div>
+    <form id="form" role="tabpanel" novalidate>
+      <div id="msg" class="msg" role="alert" hidden></div>
+      <div class="field">
+        <label for="email">EMAIL</label>
+        <input id="email" name="email" type="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus>
+      </div>
+      <div class="field">
+        <label for="password">PASSWORD</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+      </div>
+      <div class="field" id="confirm-row" hidden>
+        <label for="confirm">CONFIRM PASSWORD</label>
+        <input id="confirm" name="confirm" type="password" autocomplete="new-password">
+      </div>
+      <p class="hint" id="pw-hint" hidden></p>
+      <button id="submit" class="submit" type="submit">ログイン</button>
+    </form>
+    <p class="switch"><span id="switch-text"></span> <a id="switch-link" href="/signup"></a></p>
+    <p class="switch" id="closed-note" data-t="closedNote" hidden></p>
+  </main>
+</div>
+<footer class="foot">© 2026 Thirdwave Corporation, Inc. All rights reserved.</footer>
+<script>
+"use strict";
+const MIN_PW = 8;
+const T = {
+  ja: {brand: "SEO Dashboard", doc: "SEO Dashboard",
+       titleLogin: "ログイン", titleSignup: "新規登録", tabLogin: "ログイン", tabSignup: "新規登録",
+       email: "メールアドレス", pass: "パスワード", confirm: "パスワード（確認）",
+       submitLogin: "ログイン", submitSignup: "登録する", busy: "確認中…",
+       hint: `パスワードは${MIN_PW}文字以上`,
+       toSignupText: "アカウントをお持ちでない方は", toSignupLink: "新規登録",
+       toLoginText: "すでにアカウントをお持ちの方は", toLoginLink: "ログイン",
+       closedNote: "アカウントは管理者が発行します。必要な方は管理者にご連絡ください。",
+       empty: "メールアドレスとパスワードを入力してください。",
+       invalid: "メールアドレスまたはパスワードが正しくありません。",
+       locked: (m) => `ログインの失敗が続いたため、一時的にロックしています。約${m}分後にもう一度お試しください。`,
+       invalid_email: "メールアドレスの形式が正しくありません。",
+       weak_password: `パスワードは${MIN_PW}文字以上にしてください。`,
+       mismatch: "確認用のパスワードが一致しません。",
+       exists: "このメールアドレスはすでに登録されています。",
+       existsLink: "ログインする",
+       created: "登録が完了しました。ログインしてください。",
+       too_many_signups: (m) => `登録が続いたため、一時的に受け付けを止めています。約${m}分後にもう一度お試しください。`,
+       error: "サーバーに接続できませんでした。しばらくしてからもう一度お試しください。"},
+  en: {brand: "SEO Dashboard", doc: "SEO Dashboard",
+       titleLogin: "Log in", titleSignup: "Sign up", tabLogin: "Log in", tabSignup: "Sign up",
+       email: "Email address", pass: "Password", confirm: "Confirm password",
+       submitLogin: "Log in", submitSignup: "Sign up", busy: "Checking…",
+       hint: `At least ${MIN_PW} characters`,
+       toSignupText: "Not a member?", toSignupLink: "Sign up now",
+       toLoginText: "Already have an account?", toLoginLink: "Log in",
+       closedNote: "Accounts are created by an administrator. Please contact them if you need one.",
+       empty: "Enter your email address and password.",
+       invalid: "Wrong email address or password.",
+       locked: (m) => `Too many failed attempts. Login is locked for about ${m} min — please try again later.`,
+       invalid_email: "That doesn't look like an email address.",
+       weak_password: `The password needs at least ${MIN_PW} characters.`,
+       mismatch: "The two passwords don't match.",
+       exists: "This email address is already registered.",
+       existsLink: "Log in instead",
+       created: "Account created. Please log in.",
+       too_many_signups: (m) => `Too many sign-ups from here. Please try again in about ${m} min.`,
+       error: "Could not reach the server. Please try again in a moment."},
+};
+let LANG = "ja";
+try { LANG = localStorage.getItem("seo-dash-lang") === "en" ? "en" : "ja"; } catch (e) { /* storage blocked: Japanese */ }
+if (location.search.includes("lang=en")) LANG = "en";
+let MODE = location.pathname === "/signup" ? "signup" : "login";
+
+const $ = (id) => document.getElementById(id);
+const form = $("form"), msg = $("msg"), email = $("email"), pw = $("password"), confirmPw = $("confirm"), submit = $("submit");
+let lastError = null;   // re-rendered when the language changes
+
+function render() {
+  const t = T[LANG], s = MODE === "signup";
+  document.documentElement.lang = LANG;
+  document.title = `${s ? t.titleSignup : t.titleLogin}｜${t.doc}`;
+  document.querySelectorAll("[data-t]").forEach((el) => { const v = t[el.dataset.t]; if (typeof v === "string") el.textContent = v; });
+  $("lang-en").setAttribute("aria-pressed", String(LANG === "en"));
+  $("lang-ja").setAttribute("aria-pressed", String(LANG === "ja"));
+  $("tab-login").setAttribute("aria-selected", String(!s));
+  $("tab-signup").setAttribute("aria-selected", String(s));
+  email.placeholder = t.email; pw.placeholder = t.pass; confirmPw.placeholder = t.confirm;
+  $("confirm-row").hidden = !s; confirmPw.required = s;
+  $("pw-hint").hidden = !s; $("pw-hint").textContent = t.hint;
+  pw.autocomplete = s ? "new-password" : "current-password";
+  submit.textContent = s ? t.submitSignup : t.submitLogin;
+  submit.insertAdjacentHTML("beforeend", '<span class="arrow" aria-hidden="true">→</span>');
+  $("switch-text").textContent = s ? t.toLoginText : t.toSignupText;
+  $("switch-link").textContent = s ? t.toLoginLink : t.toSignupLink;
+  $("switch-link").href = s ? "/login" : "/signup";
+  if (lastError) showError(...lastError);
+}
+function setMode(m) {
+  if (m === MODE) return;
+  MODE = m; clearError(); pw.value = ""; confirmPw.value = "";
+  history.replaceState(null, "", "/" + m + location.search + location.hash);
+  render();
+  (email.value ? pw : email).focus();
+}
+function showError(kind, arg) {
+  lastError = [kind, arg];
+  const t = T[LANG];
+  msg.textContent = typeof t[kind] === "function" ? t[kind](arg) : t[kind];
+  if (kind === "exists") {
+    const a = document.createElement("a");
+    a.href = "/login"; a.textContent = t.existsLink;
+    a.onclick = (e) => { e.preventDefault(); setMode("login"); };
+    msg.append(" ", a);
+  }
+  msg.classList.toggle("ok", kind === "created");
+  msg.hidden = false;
+}
+function clearError() { lastError = null; msg.hidden = true; msg.textContent = ""; }
+
+const setLang = (l) => {
+  if (l === LANG) return;
+  LANG = l;
+  try { localStorage.setItem("seo-dash-lang", LANG); } catch (e) { /* not saved: fine */ }
+  render();
+};
+$("lang-en").onclick = () => setLang("en");
+$("lang-ja").onclick = () => setLang("ja");
+$("tab-login").onclick = () => setMode("login");
+$("tab-signup").onclick = () => setMode("signup");
+$("switch-link").onclick = (e) => { e.preventDefault(); setMode(MODE === "signup" ? "login" : "signup"); };
+document.querySelector(".tabs").addEventListener("keydown", (e) => {   // arrow keys move between tabs
+  if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+  setMode(MODE === "login" ? "signup" : "login");
+  $(MODE === "login" ? "tab-login" : "tab-signup").focus();
+});
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const signup = MODE === "signup";
+  const em = email.value.trim(), password = pw.value;
+  if (!em || !password) { showError("empty"); (em ? pw : email).focus(); return; }
+  if (signup) {
+    if (!/^[^\s@|]+@[^\s@|]+\.[^\s@|]+$/.test(em)) { showError("invalid_email"); email.focus(); return; }
+    if (password.length < MIN_PW) { showError("weak_password"); pw.focus(); return; }
+    if (password !== confirmPw.value) { showError("mismatch"); confirmPw.value = ""; confirmPw.focus(); return; }
+  }
+  clearError();
+  submit.disabled = true; submit.textContent = T[LANG].busy;
+  try {
+    const r = await fetch(signup ? "/api/signup" : "/api/login", {method: "POST", headers: {"Content-Type": "application/json"},
+                                                                  body: JSON.stringify({email: em, password})});
+    if (r.ok && signup) { setMode("login"); showError("created"); pw.focus(); return; }   // no auto-login: sign in next
+    if (r.ok) { location.replace("/" + (location.hash || "")); return; }
+    const d = await r.json().catch(() => ({}));
+    const mins = Math.max(1, Math.ceil((d.retry_after || 60) / 60));
+    if (d.detail === "locked" || d.detail === "too_many_signups") showError(d.detail, mins);
+    else if (["invalid_email", "weak_password", "exists"].includes(d.detail)) showError(d.detail);
+    else if (r.status === 401) { showError("invalid"); pw.value = ""; pw.focus(); }
+    else showError("error");
+  } catch (err) {
+    showError("error");
+  } finally {
+    submit.disabled = false; render();
+  }
+});
+render();
+// Signup may be closed (SIGNUP_OPEN=0): then only the login form is shown.
+fetch("/api/config", {cache: "no-store"}).then((r) => r.json()).then((c) => {
+  if (c.signup_open !== false) return;
+  if (MODE === "signup") setMode("login");
+  document.querySelector(".tabs").style.display = "none";   // .tabs sets display:grid, which beats [hidden]
+  $("switch-text").parentElement.hidden = true;
+  $("closed-note").hidden = false;
+}).catch(() => { /* config unavailable: leave the page as it is */ });
+</script>
+</body>
+</html>
